@@ -76,3 +76,36 @@ redirect_urls = [ "https://example.com/api/auth" ]
 [build]
 include_config_on_deploy = true
 automatically_update_urls_on_dev = true
+
+
+# ---------- Size Chart metaobject ----------
+[metaobjects.app.size_chart]
+name = "Size Chart"
+display_name_field = "title"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[metaobjects.app.size_chart.fields.title]
+name = "Title"
+type = "single_line_text_field"
+required = true
+
+[metaobjects.app.size_chart.fields.unit]
+name = "Unit"
+type = "single_line_text_field"
+validations.choices = ["cm", "inch"]
+
+[metaobjects.app.size_chart.fields.chart_data]
+name = "Chart Data"
+type = "json"
+
+[metaobjects.app.size_chart.fields.note]
+name = "Note"
+type = "multi_line_text_field"
+
+# ---------- Product metafield ----------
+[product.metafields.app.size_chart]
+name = "Size Chart"
+type = "metaobject_reference<$app:size_chart>"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
