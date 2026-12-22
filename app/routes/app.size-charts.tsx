@@ -1,6 +1,12 @@
 import { authenticate } from "app/shopify.server";
 import { LoaderFunctionArgs, useLoaderData } from "react-router";
 
+type MetaobjectNode = {
+  id: string;
+  displayName: string;
+  fields: { key: string; value: string | null }[];
+};
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const response = await admin.graphql(`#graphql
@@ -17,9 +23,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const json = await response.json();
   console.log(JSON.stringify(json, null, 2));
 
-  const sizeCharts = [
-    { id: "1", title: "Fake Chart from Server", unit: "cm", rowCount: 3 },
-  ];
+  const nodes: MetaobjectNode[] = json.data?.metaobjects?.nodes ?? [];
+  const sizeCharts = nodes.map((node) => ({
+    id: node.id,
+    title: node.displayName,
+    unit: "?",
+    rowCount: 0,
+  }));
   return { sizeCharts };
 };
 
