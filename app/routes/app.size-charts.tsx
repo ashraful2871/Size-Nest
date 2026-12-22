@@ -7,6 +7,17 @@ type MetaobjectNode = {
   fields: { key: string; value: string | null }[];
 };
 
+const safeParse = (value: string | null) => {
+  if (!value) {
+    return null;
+  }
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+};
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const response = await admin.graphql(`#graphql
@@ -24,12 +35,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   console.log(JSON.stringify(json, null, 2));
 
   const nodes: MetaobjectNode[] = json.data?.metaobjects?.nodes ?? [];
-  const sizeCharts = nodes.map((node) => ({
-    id: node.id,
-    title: node.displayName,
-    unit: "?",
-    rowCount: 0,
-  }));
+
+  const sizeCharts = nodes.map((node) => {
+    const getField = (key: string) =>
+      node.fields.find((f) => f.key === key)?.value ?? null;
+
+    const chartData = safeParse(getField("chart_data"));
+    return {
+      id: node.id,
+      title: node.displayName,
+      unit: getField("unit") ?? "_",
+      rowCount: chartData?.rows?.length ?? 0,
+    };
+  });
   return { sizeCharts };
 };
 
