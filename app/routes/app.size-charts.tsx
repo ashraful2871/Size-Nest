@@ -53,27 +53,40 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function SizeCharts() {
   const { sizeCharts } = useLoaderData<typeof loader>();
-  console.log(sizeCharts);
 
   return (
     <s-page heading="Size Charts">
+      <s-button
+        slot="primary-action"
+        variant="primary"
+        href="/app/size-charts/new"
+      >
+        Create size chart
+      </s-button>
+
       <s-section>
-        <s-table>
-          <s-table-header-row>
-            <s-table-header listSlot="primary">Title</s-table-header>
-            <s-table-header>Unit</s-table-header>
-            <s-table-header format="numeric">Sizes</s-table-header>
-          </s-table-header-row>
-          <s-table-body>
-            {sizeCharts.map((chart) => (
-              <s-table-row key={chart.id}>
-                <s-table-cell>{chart.title}</s-table-cell>
-                <s-table-cell>{chart.unit}</s-table-cell>
-                <s-table-cell>{chart.rowCount}</s-table-cell>
-              </s-table-row>
-            ))}
-          </s-table-body>
-        </s-table>
+        {sizeCharts.length === 0 ? (
+          <s-paragraph>এখনো কোনো size chart নেই। প্রথমটা বানাও!</s-paragraph>
+        ) : (
+          <s-table>
+            <s-table-header-row>
+              <s-table-header listSlot="primary">Title</s-table-header>
+              <s-table-header>Unit</s-table-header>
+              <s-table-header format="numeric">Sizes</s-table-header>
+            </s-table-header-row>
+            <s-table-body>
+              {sizeCharts.map((chart) => (
+                <s-table-row key={chart.id}>
+                  <s-table-cell>{chart.title}</s-table-cell>
+                  <s-table-cell>
+                    <s-badge>{chart.unit}</s-badge>
+                  </s-table-cell>
+                  <s-table-cell>{chart.rowCount}</s-table-cell>
+                </s-table-row>
+              ))}
+            </s-table-body>
+          </s-table>
+        )}
       </s-section>
     </s-page>
   );
