@@ -1,21 +1,11 @@
 import { authenticate } from "app/shopify.server";
+import { safeParse } from "app/utils";
 import { LoaderFunctionArgs, useLoaderData } from "react-router";
 
 type MetaobjectNode = {
   id: string;
   displayName: string;
   fields: { key: string; value: string | null }[];
-};
-
-const safeParse = (value: string | null) => {
-  if (!value) {
-    return null;
-  }
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -43,6 +33,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const chartData = safeParse(getField("chart_data"));
     return {
       id: node.id,
+      numericId: node.id.split("/").pop(),
       title: node.displayName,
       unit: getField("unit") ?? "_",
       rowCount: chartData?.rows?.length ?? 0,
@@ -77,7 +68,11 @@ export default function SizeCharts() {
             <s-table-body>
               {sizeCharts.map((chart) => (
                 <s-table-row key={chart.id}>
-                  <s-table-cell>{chart.title}</s-table-cell>
+                  <s-table-cell>
+                    <s-link href={`/app/size-charts/${chart.numericId}`}>
+                      {chart.title}
+                    </s-link>
+                  </s-table-cell>
                   <s-table-cell>
                     <s-badge>{chart.unit}</s-badge>
                   </s-table-cell>
