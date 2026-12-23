@@ -3,7 +3,6 @@ import { useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
 import { SizeChartForm, EMPTY_SIZE_CHART } from "../components/SizeChartForm";
 
-// 🍳 রান্নাঘর: Save চাপলে server এ চলে
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, redirect } = await authenticate.admin(request);
 
