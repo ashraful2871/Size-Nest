@@ -1,3 +1,4 @@
+import { BILLING_ENABLED } from "app/plan.server";
 import { authenticate, PRO_PLAN } from "app/shopify.server";
 import {
   ActionFunctionArgs,
@@ -8,7 +9,12 @@ import {
 } from "react-router";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { billing } = await authenticate.admin(request);
+  const { billing, redirect } = await authenticate.admin(request);
+
+  if (!BILLING_ENABLED) {
+    return redirect("/app");
+  }
+
   const { hasActivePayment, appSubscriptions } = await billing.check({
     plans: [PRO_PLAN],
     isTest: true,
@@ -32,11 +38,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
       console.log(
         "BILLING ERROR:",
-        JSON.stringify(
-          (error as { errorData?: unknown }).errorData,
-          null,
-          2,
-        ),
+        JSON.stringify((error as { errorData?: unknown }).errorData, null, 2),
       );
       return null;
     }

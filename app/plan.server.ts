@@ -2,7 +2,11 @@ import { authenticate, PRO_PLAN } from "./shopify.server";
 
 export const FREE_CHART_LIMIT = 1;
 
+export const BILLING_ENABLED = process.env.BILLING_ENABLED === "true";
+
 export const canCreateChart = async (request: Request) => {
+  if (!BILLING_ENABLED) return true;
+
   const { admin, billing } = await authenticate.admin(request);
 
   const { hasActivePayment } = await billing.check({
