@@ -32,7 +32,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
       console.log(
         "BILLING ERROR:",
-        JSON.stringify((error as any).errorData, null, 2),
+        JSON.stringify(
+          (error as { errorData?: unknown }).errorData,
+          null,
+          2,
+        ),
       );
       return null;
     }
