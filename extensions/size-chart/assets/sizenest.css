@@ -70,3 +70,38 @@
 .sizenest__table tbody tr:nth-child(even) {
   background: rgba(0, 0, 0, 0.03);
 }
+
+.sizenest__toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.sizenest__toolbar .sizenest__unit {
+  margin: 0;
+}
+
+.sizenest__units {
+  display: inline-flex;
+  border: 1px solid var(--sizenest-accent);
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sizenest__unit-btn {
+  background: none;
+  border: none;
+  padding: 4px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875em;
+  color: var(--sizenest-accent);
+}
+
+.sizenest__unit-btn.is-active {
+  background: var(--sizenest-accent);
+  color: #fff;
+}
