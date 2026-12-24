@@ -1,0 +1,73 @@
+{% assign chart = product.metafields["$app"].size_chart.value %}
+
+{% if chart != blank %}
+  {% assign data = chart.chart_data.value %}
+
+  <div class="sizenest" style="--sizenest-accent: {{ block.settings.accent }};">
+    <button
+      type="button"
+      class="sizenest__trigger"
+      onclick="this.nextElementSibling.showModal()"
+    >
+      {{ block.settings.button_text | escape }}
+    </button>
+
+    <dialog class="sizenest__dialog">
+      <div class="sizenest__header">
+        <h3>{{ chart.title.value | escape }}</h3>
+        <form method="dialog">
+          <button class="sizenest__close" aria-label="Close">✕</button>
+        </form>
+      </div>
+
+      <p class="sizenest__unit">All measurements in {{ chart.unit.value | escape }}</p>
+
+      <div class="sizenest__scroll">
+        <table class="sizenest__table">
+          <thead>
+            <tr>
+              {% for header in data.headers %}
+                <th>{{ header | escape }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in data.rows %}
+              <tr>
+                {% for cell in row %}
+                  <td>{{ cell | escape }}</td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if chart.note.value != blank %}
+        <p class="sizenest__note">{{ chart.note.value | escape }}</p>
+      {% endif %}
+    </dialog>
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Size chart",
+  "target": "section",
+  "stylesheet": "sizenest.css",
+  "settings": [
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text",
+      "default": "Size guide"
+    },
+    {
+      "type": "color",
+      "id": "accent",
+      "label": "Accent color",
+      "default": "#111111"
+    }
+  ]
+}
+{% endschema %}
