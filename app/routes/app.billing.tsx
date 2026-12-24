@@ -24,6 +24,20 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
   const intent = formData.get("intent");
 
+  if (intent === "upgrade") {
+    try {
+      await billing.request({ plan: PRO_PLAN, isTest: true });
+    } catch (error) {
+      if (error instanceof Response) throw error;
+
+      console.log(
+        "BILLING ERROR:",
+        JSON.stringify((error as any).errorData, null, 2),
+      );
+      return null;
+    }
+  }
+
   if (intent === "cancel") {
     await billing.cancel({
       subscriptionId: String(formData.get("subscriptionId")),

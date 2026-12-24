@@ -1,6 +1,6 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "26e5360ce245c4237dce5edadd1fd4e6"
+client_id = "eebf678d6294b54062da44832606ab55"
 application_url = "https://example.com"
 embedded = true
 name = "sizenest"
