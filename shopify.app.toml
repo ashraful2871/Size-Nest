@@ -64,3 +64,8 @@ name = "Size Chart"
 type = "metaobject_reference<$app:size_chart>"
 access.admin = "merchant_read_write"
 access.storefront = "public_read"
+
+
+[network_access]
+allowed_sources = []
+allowed_navigation_hosts = []
