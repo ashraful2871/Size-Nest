@@ -26,6 +26,7 @@ type Props = {
   initial: SizeChartValues;
   error?: string;
   canDelete?: boolean;
+  children?: React.ReactNode;
 };
 
 export function SizeChartForm({
@@ -33,6 +34,7 @@ export function SizeChartForm({
   initial,
   error,
   canDelete = false,
+  children,
 }: Props) {
   const [title, setTitle] = useState(initial.title);
   const [unit, setUnit] = useState(initial.unit);
@@ -215,6 +217,7 @@ export function SizeChartForm({
           <s-button onClick={addColumn}>Add measurement</s-button>
         </s-stack>
       </s-section>
+      {children}
     </s-page>
   );
 }

@@ -1,3 +1,4 @@
+import ProductAssignment from "app/components/ProductAssignment";
 import { SizeChartForm } from "app/components/SizeChartForm";
 import { authenticate } from "app/shopify.server";
 import { safeParse } from "app/utils";
@@ -19,6 +20,13 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
         metaobject(id: $id){
             id
             fields {key value}
+            referencedBy(first:50){
+              nodes {
+                referencer {
+                  ... on Product {id title}
+                }
+              }
+            }
         }
     }`,
     { variables: { id: gid } },
@@ -36,6 +44,12 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
       ?.value ?? null;
   const chartData = safeParse(getField("chart_data"));
 
+  type Referencer = { id?: string; title?: string };
+  const assignedProducts = (metaObject.referencedBy?.nodes ?? [])
+    .map((n: { referencer: Referencer }) => n.referencer)
+    .filter((r: Referencer) => r.id && r.title)
+    .map((r: Referencer) => ({ id: r.id!, title: r.title! }));
+
   return {
     initial: {
       title: getField("title") ?? "",
@@ -44,6 +58,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
       headers: chartData?.headers ?? (["Size"] as string[]),
       rows: chartData?.rows ?? ([] as string[]),
     },
+    assignedProducts,
   };
 };
 
@@ -81,6 +96,88 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
       };
     }
     return redirect("/app/size-charts");
+  }
+
+  if (intent === "assign") {
+    const selectedIds: string[] =
+      safeParse(String(formData.get("selectedIds"))) ?? [];
+    const previousIds: string[] =
+      safeParse(String(formData.get("previousIds"))) ?? [];
+
+    const toAdd = selectedIds.filter((id) => !previousIds.includes(id));
+    const toRemove = previousIds.filter((id) => !selectedIds.includes(id));
+    console.log("Age Chilo:", previousIds);
+    console.log("Ekhon bachay:", selectedIds);
+    console.log("Jog hobe:", toAdd);
+    console.log("Sorbe:", toRemove);
+
+    if (toAdd.length > 0) {
+      const response = await admin.graphql(
+        `#graphql 
+        mutation AssignSizeChart ($metafields: [MetafieldsSetInput!]!){
+          metafieldsSet(metafields:$metafields){
+            metafields  {id}
+            userErrors  {field message}
+          }
+        }
+        `,
+        {
+          variables: {
+            metafields: toAdd.map((productId) => ({
+              ownerId: productId,
+              namespace: "$app",
+              key: "size_chart",
+              type: "metaobject_reference",
+              value: gid,
+            })),
+          },
+        },
+      );
+      const json = await response.json();
+      const userErrors = json.data?.metafieldsSet?.userErrors ?? [];
+
+      if (userErrors.length > 0) {
+        return {
+          error: userErrors
+            .map((e: { message: string }) => e.message)
+            .join(", "),
+        };
+      }
+    }
+
+    if (toRemove.length > 0) {
+      const response = await admin.graphql(
+        `#graphql
+        
+        mutation UnassignSizeChart($metafields:[MetafieldIdentifierInput!]!){
+          
+          metafieldsDelete(metafields: $metafields){
+            deletedMetafields {ownerId}
+            userErrors {field message}
+          }
+        }
+        `,
+        {
+          variables: {
+            metafields: toRemove.map((productId) => ({
+              ownerId: productId,
+              namespace: "$app",
+              key: "size_chart",
+            })),
+          },
+        },
+      );
+      const json = await response.json();
+      const userErrors = json.data?.metafieldsDelete?.userErrors ?? [];
+      if (userErrors.length > 0) {
+        return {
+          error: userErrors
+            .map((e: { message: string }) => e.message)
+            .join(", "),
+        };
+      }
+    }
+    return null;
   }
   const title = String(formData.get("title") ?? "");
   const unit = String(formData.get("unit") ?? "cm");
@@ -127,7 +224,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
 };
 
 const EditSizeChart = () => {
-  const { initial } = useLoaderData<typeof loader>();
+  const { initial, assignedProducts } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
   return (
@@ -136,7 +233,9 @@ const EditSizeChart = () => {
       initial={initial}
       error={actionData?.error}
       canDelete
-    />
+    >
+      <ProductAssignment products={assignedProducts} />
+    </SizeChartForm>
   );
 };
 
