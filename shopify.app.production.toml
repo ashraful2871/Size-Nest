@@ -7,7 +7,22 @@ embedded = true
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_metaobject_definitions,write_metaobjects,write_products"
+scopes = "write_products,write_metaobjects,write_metaobject_definitions"
+
+[webhooks]
+api_version = "2027-01"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+  uri = "/webhooks/compliance"
 
 [auth]
 redirect_urls = [
@@ -16,12 +31,42 @@ redirect_urls = [
   "https://sizenest.ashrafulash.com/api/auth/callback"
 ]
 
-[webhooks]
-api_version = "2027-01"
-
 [build]
 automatically_update_urls_on_dev = false
 
+# ---------- Size Chart metaobject ----------
+[metaobjects.app.size_chart]
+name = "Size Chart"
+display_name_field = "title"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[metaobjects.app.size_chart.fields.title]
+name = "Title"
+type = "single_line_text_field"
+required = true
+
+[metaobjects.app.size_chart.fields.unit]
+name = "Unit"
+type = "single_line_text_field"
+validations.choices = ["cm", "inch"]
+
+[metaobjects.app.size_chart.fields.chart_data]
+name = "Chart Data"
+type = "json"
+
+[metaobjects.app.size_chart.fields.note]
+name = "Note"
+type = "multi_line_text_field"
+
+# ---------- Product metafield ----------
+[product.metafields.app.size_chart]
+name = "Size Chart"
+type = "metaobject_reference<$app:size_chart>"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+# ---------- Storefront network access ----------
 [network_access]
 allowed_sources = []
 allowed_navigation_hosts = []
