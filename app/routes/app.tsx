@@ -19,8 +19,8 @@ export default function App() {
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
         <s-link href="/app">Home</s-link>
-        <s-link href="/app/additional">Additional page</s-link>
         <s-link href="/app/size-charts">Size Charts</s-link>
+        <s-link href="/app/billing">Plan</s-link>
       </s-app-nav>
       <Outlet />
     </AppProvider>

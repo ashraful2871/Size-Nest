@@ -1,11 +1,22 @@
-import type { ActionFunctionArgs } from "react-router";
-import { useActionData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { useActionData, useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import { SizeChartForm, EMPTY_SIZE_CHART } from "../components/SizeChartForm";
+import { canCreateChart } from "app/plan.server";
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  return { canCreate: await canCreateChart(request) };
+};
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, redirect } = await authenticate.admin(request);
 
+  if (!(await canCreateChart(request))) {
+    return {
+      error:
+        "You can only create 1 size chart on the Free plan. Upgrade to Pro from the Plan page to create unlimited size charts.",
+    };
+  }
   const formData = await request.formData();
   const title = String(formData.get("title") ?? "");
   const unit = String(formData.get("unit") ?? "cm");
@@ -52,13 +63,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function NewSizeChart() {
+  const { canCreate } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
+  const limitMessage = canCreate
+    ? undefined
+    : "You can only create 1 size chart on the Free plan. Upgrade to Pro from the Plan page to create unlimited size charts.";
   return (
     <SizeChartForm
       heading="New size chart"
       initial={EMPTY_SIZE_CHART}
-      error={actionData?.error}
+      error={actionData?.error ?? limitMessage}
     />
   );
 }
