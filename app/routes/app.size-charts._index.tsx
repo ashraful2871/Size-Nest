@@ -1,11 +1,7 @@
+import { useToastFromUrl } from "app/hooks/useToastFromUrl";
 import { authenticate } from "app/shopify.server";
 import { safeParse } from "app/utils";
-import { useEffect } from "react";
-import {
-  LoaderFunctionArgs,
-  useLoaderData,
-  useSearchParams,
-} from "react-router";
+import { LoaderFunctionArgs, useLoaderData } from "react-router";
 
 type MetaobjectNode = {
   id: string;
@@ -47,25 +43,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return { sizeCharts };
 };
 
-const TOAST_MESSAGES: Record<string, string> = {
-  created: "Size chart created",
-  saved: "Size chart saved",
-  deleted: "Size chart deleted",
-};
-
 export default function SizeCharts() {
   const { sizeCharts } = useLoaderData<typeof loader>();
-  const [searchParams, setSearchParams] = useSearchParams();
 
-  useEffect(() => {
-    const key = searchParams.get("toast");
-    if (key && TOAST_MESSAGES[key]) {
-      shopify.toast.show(TOAST_MESSAGES[key]);
-      searchParams.delete("toast");
-      setSearchParams(searchParams, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
-
+  useToastFromUrl();
   return (
     <s-page heading="Size Charts">
       <s-button

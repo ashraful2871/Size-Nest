@@ -1,12 +1,15 @@
 import { SizeChartForm } from "app/components/SizeChartForm";
+import { useToastFromUrl } from "app/hooks/useToastFromUrl";
+import { canCreateChart } from "app/plan.server";
 import { authenticate } from "app/shopify.server";
-import { syncProductAssignments } from "app/size-chart.server";
+import { createSizeChart, syncProductAssignments } from "app/size-chart.server";
 import { safeParse } from "app/utils";
 import {
   ActionFunctionArgs,
   LoaderFunctionArgs,
   useActionData,
   useLoaderData,
+  useParams,
 } from "react-router";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
@@ -98,6 +101,43 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     return redirect("/app/size-charts?toast=deleted");
   }
 
+  if (intent === "duplicate") {
+    if (!(await canCreateChart(request))) {
+      return { error: "Upgrade to Pro to create more size charts." };
+    }
+    const response = await admin.graphql(
+      `#graphql
+    query SourceChart($id: ID!) {
+      metaobject(id: $id) { fields { key value } }
+    }`,
+      { variables: { id: gid } },
+    );
+    const json = await response.json();
+    const sourceFields: { key: string; value: string }[] =
+      json.data?.metaobject?.fields ?? [];
+    const get = (key: string) =>
+      sourceFields.find((f) => f.key === key)?.value ?? null;
+
+    const fields = [
+      { key: "title", value: `${get("title") ?? "Size chart"} (copy)` },
+      { key: "unit", value: get("unit") ?? "cm" },
+      {
+        key: "chart_data",
+        value:
+          get("chart_data") ?? JSON.stringify({ headers: ["Size"], rows: [] }),
+      },
+    ];
+    const note = get("note");
+    if (note) fields.push({ key: "note", value: note });
+
+    const result = await createSizeChart(admin, fields);
+    if (result.error || !result.id) {
+      return { error: result.error ?? "Could not duplicate this size chart." };
+    }
+
+    const newId = result.id.split("/").pop();
+    return redirect(`/app/size-charts/${newId}?toast=duplicated`);
+  }
   if (intent === "assign") {
     const productIds: string[] =
       safeParse(String(formData.get("productIds") ?? "")) ?? [];
@@ -163,9 +203,12 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
 const EditSizeChart = () => {
   const { initial } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
+  const { id } = useParams();
+  useToastFromUrl();
 
   return (
     <SizeChartForm
+      key={id}
       heading={`Edit:${initial.title}`}
       initial={initial}
       error={actionData?.error}

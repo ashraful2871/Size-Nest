@@ -66,7 +66,10 @@ export function SizeChartForm({
   const navigation = useNavigation();
 
   const pendingIntent = navigation.formData?.get("intent");
-  const isBusy = pendingIntent === "save" || pendingIntent === "delete";
+  const isBusy =
+    pendingIntent === "save" ||
+    pendingIntent === "delete" ||
+    pendingIntent === "duplicate";
 
   const isDirty = useMemo(
     () =>
@@ -82,6 +85,10 @@ export function SizeChartForm({
     setHeaders(initial.headers);
     setRows(initial.rows);
     setProducts(initial.products);
+  };
+  const handleDuplicate = async () => {
+    await shopify.saveBar.hide(SAVE_BAR_ID);
+    submit({ intent: "duplicate" }, { method: "post" });
   };
 
   const openProductPicker = async () => {
@@ -169,6 +176,13 @@ export function SizeChartForm({
       )}
       {canDelete && (
         <>
+          <s-button
+            slot="secondary-actions"
+            onClick={handleDuplicate}
+            disabled={isDirty}
+          >
+            Duplicate
+          </s-button>
           <s-button
             slot="secondary-actions"
             tone="critical"

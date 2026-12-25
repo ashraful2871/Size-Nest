@@ -1,6 +1,7 @@
 import { authenticate } from "./shopify.server";
 
 type AdminApi = Awaited<ReturnType<typeof authenticate.admin>>["admin"];
+type MetaobjectField = { key: string; value: string };
 
 const NAMESPACE = "$app";
 const KEY = "size_chart";
@@ -76,4 +77,28 @@ export async function syncProductAssignments(
   }
 
   return null;
+}
+
+export async function createSizeChart(
+  admin: AdminApi,
+  fields: MetaobjectField[],
+): Promise<{ id?: string; error?: string }> {
+  const response = await admin.graphql(
+    `#graphql
+    mutation CreateSizeChart($metaobject: MetaobjectCreateInput!) {
+      metaobjectCreate(metaobject: $metaobject) {
+        metaobject { id }
+        userErrors { field message }
+      }
+    }`,
+    { variables: { metaobject: { type: "$app:size_chart", fields } } },
+  );
+  const json = await response.json();
+  const userErrors = json.data?.metaobjectCreate?.userErrors ?? [];
+  if (userErrors.length > 0) {
+    return {
+      error: userErrors.map((e: { message: string }) => e.message).join(", "),
+    };
+  }
+  return { id: json.data?.metaobjectCreate?.metaobject?.id };
 }

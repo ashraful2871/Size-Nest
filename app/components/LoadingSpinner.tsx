@@ -52,7 +52,9 @@ const LoadingSpinner: FC<LoadingSpinnerProps> = ({ pendingIntent }) => {
         <div className="sizenest-overlay-text">
           {pendingIntent === "delete"
             ? "Deleting size chart…"
-            : "Saving your size chart…"}
+            : pendingIntent === "duplicate"
+              ? "Duplicating size chart…"
+              : "Saving your size chart…"}
         </div>
       </div>
     </>
