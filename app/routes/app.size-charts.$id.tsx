@@ -59,7 +59,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
       unit: getField("unit") ?? "cm",
       note: getField("note") ?? "",
       headers: chartData?.headers ?? (["Size"] as string[]),
-      rows: chartData?.rows ?? ([] as string[]),
+      rows: chartData?.rows ?? ([] as string[][]),
       products: assignedProducts,
     },
   };
@@ -138,24 +138,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     const newId = result.id.split("/").pop();
     return redirect(`/app/size-charts/${newId}?toast=duplicated`);
   }
-  if (intent === "assign") {
-    const productIds: string[] =
-      safeParse(String(formData.get("productIds") ?? "")) ?? [];
-    const previousIds: string[] =
-      safeParse(String(formData.get("previousProductIds") ?? "")) ?? [];
 
-    const assignError = await syncProductAssignments(
-      admin,
-      gid,
-      previousIds,
-      productIds,
-    );
-    if (assignError) {
-      return { error: assignError };
-    }
-
-    return redirect("/app/size-charts?toast=saved");
-  }
   const title = String(formData.get("title") ?? "");
   const unit = String(formData.get("unit") ?? "cm");
   const note = String(formData.get("note") ?? "");
@@ -197,6 +180,20 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
       error: userErrors.map((e: { message: string }) => e.message).join(", "),
     };
   }
+  const productIds: string[] =
+    safeParse(String(formData.get("productIds") ?? "")) ?? [];
+  const previousIds: string[] =
+    safeParse(String(formData.get("previousProductIds") ?? "")) ?? [];
+
+  const assignError = await syncProductAssignments(
+    admin,
+    gid,
+    previousIds,
+    productIds,
+  );
+  if (assignError) {
+    return { error: assignError };
+  }
   return redirect("/app/size-charts?toast=saved");
 };
 
@@ -209,7 +206,7 @@ const EditSizeChart = () => {
   return (
     <SizeChartForm
       key={id}
-      heading={`Edit:${initial.title}`}
+      heading={`Edit: ${initial.title}`}
       initial={initial}
       error={actionData?.error}
       canDelete

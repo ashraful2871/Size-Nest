@@ -8,6 +8,8 @@ type Props = {
   rows: string[][];
 };
 
+type Device = "desktop" | "mobile";
+
 function convertText(text: string, from: string, to: string) {
   if (from === to) return text;
   return text.replace(/\d+(\.\d+)?/g, (match) => {
@@ -17,23 +19,42 @@ function convertText(text: string, from: string, to: string) {
   });
 }
 
-export function SizeChartPreview({ title, unit, note, headers, rows }: Props) {
-  const [displayUnit, setDisplayUnit] = useState(unit);
-  const shown = unit === displayUnit ? unit : displayUnit;
-
+function MockProductPage() {
   return (
-    <div className="sn-preview">
-      <div className="sn-preview-title">{title || "Untitled size chart"}</div>
+    <div className="sn-mock" aria-hidden="true">
+      <div className="sn-mock-img" />
+      <div className="sn-mock-lines">
+        <i style={{ width: "85%", height: 14 }} />
+        <i style={{ width: "40%" }} />
+        <div className="sn-mock-sizes">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+        <i style={{ width: "100%", height: 28, marginTop: 6 }} />
+      </div>
+    </div>
+  );
+}
 
-      <div className="sn-preview-toolbar">
-        <span>All measurements in {shown}</span>
+export function SizeChartPreview({ title, unit, note, headers, rows }: Props) {
+  const [device, setDevice] = useState<Device>("desktop");
+  const [displayUnit, setDisplayUnit] = useState(unit);
+
+  const card = (
+    <div className={`sn-card ${device === "mobile" ? "sn-card--mobile" : ""}`}>
+      <div className="sn-card-title">{title || "Untitled size chart"}</div>
+
+      <div className="sn-card-toolbar">
+        <span>All measurements in {displayUnit}</span>
         <div className="sn-pill" role="group" aria-label="Measurement unit">
           {["cm", "inch"].map((u) => (
             <button
               key={u}
               type="button"
-              aria-pressed={shown === u}
-              className={shown === u ? "is-active" : ""}
+              aria-pressed={displayUnit === u}
+              className={displayUnit === u ? "is-active" : ""}
               onClick={() => setDisplayUnit(u)}
             >
               {u}
@@ -42,8 +63,8 @@ export function SizeChartPreview({ title, unit, note, headers, rows }: Props) {
         </div>
       </div>
 
-      <div className="sn-preview-scroll">
-        <table className="sn-preview-table">
+      <div className="sn-card-scroll">
+        <table className="sn-card-table">
           <thead>
             <tr>
               {headers.map((h, c) => (
@@ -59,7 +80,7 @@ export function SizeChartPreview({ title, unit, note, headers, rows }: Props) {
                     {cell
                       ? c === 0
                         ? cell
-                        : convertText(cell, unit, shown)
+                        : convertText(cell, unit, displayUnit)
                       : "—"}
                   </td>
                 ))}
@@ -69,7 +90,102 @@ export function SizeChartPreview({ title, unit, note, headers, rows }: Props) {
         </table>
       </div>
 
-      {note && <p className="sn-preview-note">{note}</p>}
+      {note && <p className="sn-card-note">{note}</p>}
+    </div>
+  );
+
+  return (
+    <div>
+      <div
+        className="sn-device-toggle"
+        role="group"
+        aria-label="Preview device"
+      >
+        <button
+          type="button"
+          aria-pressed={device === "desktop"}
+          onClick={() => setDevice("desktop")}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="2.5"
+              y="3.5"
+              width="15"
+              height="10"
+              rx="1.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M7 16.5h6M10 13.5v3"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+          Desktop
+        </button>
+        <button
+          type="button"
+          aria-pressed={device === "mobile"}
+          onClick={() => setDevice("mobile")}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="6"
+              y="2.5"
+              width="8"
+              height="15"
+              rx="2"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M9 15h2"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+          Mobile
+        </button>
+      </div>
+
+      <div className="sn-stage">
+        {device === "desktop" ? (
+          <div className="sn-frame-desktop" key="desktop">
+            <div className="sn-frame-bar" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+            <div className="sn-screen">
+              <MockProductPage />
+              <div className="sn-overlay">{card}</div>
+            </div>
+          </div>
+        ) : (
+          <div className="sn-frame-phone" key="mobile">
+            <div className="sn-screen sn-phone-screen">
+              <div className="sn-notch" aria-hidden="true" />
+              <MockProductPage />
+              <div className="sn-overlay">{card}</div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
