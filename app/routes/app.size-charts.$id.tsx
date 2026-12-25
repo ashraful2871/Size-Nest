@@ -233,6 +233,7 @@ const EditSizeChart = () => {
       initial={initial}
       error={actionData?.error}
       canDelete
+      assignedCount={assignedProducts.length}
     >
       <ProductAssignment products={assignedProducts} />
     </SizeChartForm>

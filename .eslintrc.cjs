@@ -49,7 +49,10 @@ module.exports = {
         },
       },
       rules: {
-        "react/no-unknown-property": ["error", { ignore: ["variant"] }],
+        "react/no-unknown-property": [
+          "error",
+          { ignore: ["variant", "tone", "loading"] },
+        ],
       },
     },
 
@@ -91,6 +94,6 @@ module.exports = {
     },
   ],
   globals: {
-    shopify: "readonly"
+    shopify: "readonly",
   },
 };

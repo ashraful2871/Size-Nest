@@ -78,9 +78,33 @@ export default function SizeCharts() {
 
       <s-section>
         {sizeCharts.length === 0 ? (
-          <s-paragraph>
-            There is still no size chart. Please create the first one!
-          </s-paragraph>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              textAlign: "center",
+              gap: 16,
+              padding: "48px 16px",
+            }}
+          >
+            <img
+              src="https://cdn.shopify.com/s/files/1/0262/4071/2726/files/emptystate-files.png"
+              alt=""
+              style={{ width: 200, maxWidth: "100%" }}
+            />
+            <s-heading>Create your first size chart</s-heading>
+            <div style={{ maxWidth: 420 }}>
+              <s-paragraph>
+                Help shoppers pick the right size and reduce returns. Build a
+                chart, assign it to products, and it shows on your product
+                pages.
+              </s-paragraph>
+            </div>
+            <s-button variant="primary" href="/app/size-charts/new">
+              Create size chart
+            </s-button>
+          </div>
         ) : (
           <s-table>
             <s-table-header-row>

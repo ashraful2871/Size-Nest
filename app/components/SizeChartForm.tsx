@@ -1,4 +1,9 @@
-import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
+import {
+  Modal,
+  SaveBar,
+  TitleBar,
+  useAppBridge,
+} from "@shopify/app-bridge-react";
 import { useMemo, useState } from "react";
 import { useNavigation, useSubmit } from "react-router";
 
@@ -23,12 +28,14 @@ export const EMPTY_SIZE_CHART: SizeChartValues = {
 };
 
 const SAVE_BAR_ID = "size-chart-save-bar";
+const DELETE_MODAL_ID = "delete-size-chart-modal";
 
 type Props = {
   heading: string;
   initial: SizeChartValues;
   error?: string;
   canDelete?: boolean;
+  assignedCount?: number;
   children?: React.ReactNode;
 };
 
@@ -37,6 +44,7 @@ export function SizeChartForm({
   initial,
   error,
   canDelete = false,
+  assignedCount = 0,
   children,
 }: Props) {
   const [title, setTitle] = useState(initial.title);
@@ -44,17 +52,13 @@ export function SizeChartForm({
   const [note, setNote] = useState(initial.note);
   const [headers, setHeaders] = useState<string[]>(initial.headers);
   const [rows, setRows] = useState<string[][]>(initial.rows);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const submit = useSubmit();
   const shopify = useAppBridge();
   const navigation = useNavigation();
-  const busyIntent =
-    navigation.state === "submitting"
-      ? navigation.formData?.get("intent")
-      : null;
 
-  const isSaving = navigation.formData?.get("intent") === "save";
+  const pendingIntent = navigation.formData?.get("intent");
+  const isBusy = pendingIntent === "save" || pendingIntent === "delete";
 
   const isDirty = useMemo(
     () =>
@@ -117,11 +121,11 @@ export function SizeChartForm({
     );
   };
 
-  const handleDelete = async () => {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
+  const openDeleteModal = () => {
+    shopify.modal.show(DELETE_MODAL_ID);
+  };
+  const handleConfirmDelete = async () => {
+    await shopify.modal.hide(DELETE_MODAL_ID);
     await shopify.saveBar.hide(SAVE_BAR_ID);
     submit({ intent: "delete" }, { method: "post" });
   };
@@ -132,40 +136,100 @@ export function SizeChartForm({
         Size Charts
       </s-link>
 
-      <SaveBar id={SAVE_BAR_ID} open={isDirty && !isSaving} discardConfirmation>
+      <SaveBar id={SAVE_BAR_ID} open={isDirty && !isBusy} discardConfirmation>
         <button variant="primary" onClick={handleSave}></button>
         <button onClick={handleDiscard}></button>
       </SaveBar>
-      {isSaving && (
-        <div
-          role="status"
-          aria-live="polite"
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 1000,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(255, 255, 255, 0.7)",
-            backdropFilter: "blur(2px)",
-          }}
-        >
-          <s-stack direction="block" alignItems="center" gap="base">
-            <s-spinner accessibilityLabel="Saving size chart" size="large" />
-            <s-text>Saving your size chart…</s-text>
-          </s-stack>
-        </div>
+      {isBusy && (
+        <>
+          <style>{`
+      @keyframes sizenest-spin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes sizenest-fade-in {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+      }
+      .sizenest-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: rgba(255, 255, 255, 0.85);
+        animation: sizenest-fade-in 200ms ease-out 150ms both;
+      }
+      .sizenest-spinner {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 3px solid #e3e3e3;
+        border-top-color: #303030;
+        animation: sizenest-spin 0.7s linear infinite;
+        will-change: transform;
+      }
+      .sizenest-overlay-text {
+        font-size: 14px;
+        color: #303030;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sizenest-spinner { animation-duration: 1.5s; }
+        .sizenest-overlay { animation: none; }
+      }
+    `}</style>
+
+          <div className="sizenest-overlay" role="status" aria-live="polite">
+            <div className="sizenest-spinner" aria-hidden="true" />
+            <div className="sizenest-overlay-text">
+              {pendingIntent === "delete"
+                ? "Deleting size chart…"
+                : "Saving your size chart…"}
+            </div>
+          </div>
+        </>
       )}
       {canDelete && (
-        <s-button
-          slot="secondary-actions"
-          tone="critical"
-          onClick={handleDelete}
-          loading={busyIntent === "delete"}
-        >
-          {confirmDelete ? "Click again to delete" : "Delete"}
-        </s-button>
+        <>
+          <s-button
+            slot="secondary-actions"
+            tone="critical"
+            onClick={openDeleteModal}
+          >
+            Delete
+          </s-button>
+
+          <Modal id={DELETE_MODAL_ID}>
+            <div style={{ padding: "16px", lineHeight: 1.5 }}>
+              <p style={{ margin: "0 0 8px" }}>
+                Are you sure you want to delete{" "}
+                <strong>&quot;{initial.title}"</strong>? This can&apos;t be
+                undone.
+              </p>
+              {assignedCount > 0 && (
+                <p style={{ margin: 0 }}>
+                  It&apos;s used by {assignedCount} product
+                  {assignedCount === 1 ? "" : "s"}. They will no longer show a
+                  size guide.
+                </p>
+              )}
+            </div>
+            <TitleBar title="Delete size chart?">
+              <button
+                variant="primary"
+                tone="critical"
+                onClick={handleConfirmDelete}
+              >
+                Delete
+              </button>
+              <button onClick={() => shopify.modal.hide(DELETE_MODAL_ID)}>
+                Cancel
+              </button>
+            </TitleBar>
+          </Modal>
+        </>
       )}
 
       {error && <s-banner tone="critical">{error}</s-banner>}
