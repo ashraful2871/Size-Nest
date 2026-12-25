@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { SaveBar } from "@shopify/app-bridge-react";
+import { useMemo, useState } from "react";
 import { useNavigation, useSubmit } from "react-router";
 
 export type SizeChartValues = {
@@ -49,6 +50,21 @@ export function SizeChartForm({
     navigation.state === "submitting"
       ? navigation.formData?.get("intent")
       : null;
+
+  const isDirty = useMemo(
+    () =>
+      JSON.stringify({ title, unit, note, headers, rows }) !==
+      JSON.stringify(initial),
+    [headers, initial, note, rows, title, unit],
+  );
+
+  const handleDiscard = () => {
+    setTitle(initial.title);
+    setUnit(initial.unit);
+    setNote(initial.note);
+    setHeaders(initial.headers);
+    setRows(initial.rows);
+  };
 
   const updateCell = (rowIndex: number, colIndex: number, value: string) => {
     setRows(
@@ -109,14 +125,14 @@ export function SizeChartForm({
         Size Charts
       </s-link>
 
-      <s-button
-        slot="primary-action"
-        variant="primary"
-        onClick={handleSave}
-        loading={busyIntent === "save"}
+      <SaveBar
+        id="size-chart-save-bar"
+        open={isDirty && navigation.state === "idle"}
+        discardConfirmation
       >
-        Save
-      </s-button>
+        <button variant="primary" onClick={handleSave}></button>
+        <button onClick={handleDiscard}></button>
+      </SaveBar>
 
       {canDelete && (
         <s-button
