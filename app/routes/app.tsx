@@ -1,11 +1,27 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Outlet, useLoaderData, useRouteError } from "react-router";
+import {
+  Outlet,
+  useLoaderData,
+  useNavigation,
+  useRouteError,
+} from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
-
 import { authenticate } from "../shopify.server";
 import { BILLING_ENABLED } from "app/plan.server";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import { useEffect } from "react";
 
+function LoadingIndicator() {
+  const shopify = useAppBridge();
+  const navigation = useNavigation();
+
+  useEffect(() => {
+    shopify.loading(navigation.state !== "idle");
+  }, [navigation.state, shopify]);
+
+  return null;
+}
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   await authenticate.admin(request);
 
@@ -21,6 +37,7 @@ export default function App() {
 
   return (
     <AppProvider apiKey={apiKey}>
+      <LoadingIndicator />
       <s-app-nav>
         <s-link href="/app">Home</s-link>
         <s-link href="/app/size-charts">Size Charts</s-link>

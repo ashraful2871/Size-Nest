@@ -1,6 +1,11 @@
 import { authenticate } from "app/shopify.server";
 import { safeParse } from "app/utils";
-import { LoaderFunctionArgs, useLoaderData } from "react-router";
+import { useEffect } from "react";
+import {
+  LoaderFunctionArgs,
+  useLoaderData,
+  useSearchParams,
+} from "react-router";
 
 type MetaobjectNode = {
   id: string;
@@ -42,8 +47,24 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return { sizeCharts };
 };
 
+const TOAST_MESSAGES: Record<string, string> = {
+  created: "Size chart created",
+  saved: "Size chart saved",
+  deleted: "Size chart deleted",
+};
+
 export default function SizeCharts() {
   const { sizeCharts } = useLoaderData<typeof loader>();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const key = searchParams.get("toast");
+    if (key && TOAST_MESSAGES[key]) {
+      shopify.toast.show(TOAST_MESSAGES[key]);
+      searchParams.delete("toast");
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   return (
     <s-page heading="Size Charts">
@@ -57,7 +78,9 @@ export default function SizeCharts() {
 
       <s-section>
         {sizeCharts.length === 0 ? (
-          <s-paragraph>এখনো কোনো size chart নেই। প্রথমটা বানাও!</s-paragraph>
+          <s-paragraph>
+            There is still no size chart. Please create the first one!
+          </s-paragraph>
         ) : (
           <s-table>
             <s-table-header-row>

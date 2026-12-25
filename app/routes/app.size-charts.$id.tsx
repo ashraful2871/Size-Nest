@@ -95,7 +95,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
         error: userError.map((e: { message: string }) => e.message).join(", "),
       };
     }
-    return redirect("/app/size-charts");
+    return redirect("/app/size-charts?toast=deleted");
   }
 
   if (intent === "assign") {
@@ -220,7 +220,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
       error: userErrors.map((e: { message: string }) => e.message).join(", "),
     };
   }
-  return redirect("/app/size-charts");
+  return redirect("/app/size-charts?toast=saved");
 };
 
 const EditSizeChart = () => {

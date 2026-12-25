@@ -24,7 +24,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const chartData = String(formData.get("chartData") ?? "");
 
   if (!title.trim()) {
-    return { error: "Title দিতে হবে" };
+    return { error: "Title required" };
   }
 
   const fields = [
@@ -59,7 +59,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     };
   }
 
-  return redirect("/app/size-charts");
+  return redirect("/app/size-charts?toast=created");
 };
 
 export default function NewSizeChart() {

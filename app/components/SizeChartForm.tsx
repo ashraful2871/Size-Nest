@@ -1,4 +1,4 @@
-import { SaveBar } from "@shopify/app-bridge-react";
+import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
 import { useMemo, useState } from "react";
 import { useNavigation, useSubmit } from "react-router";
 
@@ -21,6 +21,8 @@ export const EMPTY_SIZE_CHART: SizeChartValues = {
     ["L", "", ""],
   ],
 };
+
+const SAVE_BAR_ID = "size-chart-save-bar";
 
 type Props = {
   heading: string;
@@ -45,11 +47,14 @@ export function SizeChartForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const submit = useSubmit();
+  const shopify = useAppBridge();
   const navigation = useNavigation();
   const busyIntent =
     navigation.state === "submitting"
       ? navigation.formData?.get("intent")
       : null;
+
+  const isSaving = navigation.formData?.get("intent") === "save";
 
   const isDirty = useMemo(
     () =>
@@ -98,7 +103,8 @@ export function SizeChartForm({
     setRows(rows.map((row) => row.filter((_, c) => c !== colIndex)));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    await shopify.saveBar.hide(SAVE_BAR_ID);
     submit(
       {
         intent: "save",
@@ -111,11 +117,12 @@ export function SizeChartForm({
     );
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!confirmDelete) {
       setConfirmDelete(true);
       return;
     }
+    await shopify.saveBar.hide(SAVE_BAR_ID);
     submit({ intent: "delete" }, { method: "post" });
   };
 
@@ -125,15 +132,31 @@ export function SizeChartForm({
         Size Charts
       </s-link>
 
-      <SaveBar
-        id="size-chart-save-bar"
-        open={isDirty && navigation.state === "idle"}
-        discardConfirmation
-      >
+      <SaveBar id={SAVE_BAR_ID} open={isDirty && !isSaving} discardConfirmation>
         <button variant="primary" onClick={handleSave}></button>
         <button onClick={handleDiscard}></button>
       </SaveBar>
-
+      {isSaving && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(255, 255, 255, 0.7)",
+            backdropFilter: "blur(2px)",
+          }}
+        >
+          <s-stack direction="block" alignItems="center" gap="base">
+            <s-spinner accessibilityLabel="Saving size chart" size="large" />
+            <s-text>Saving your size chart…</s-text>
+          </s-stack>
+        </div>
+      )}
       {canDelete && (
         <s-button
           slot="secondary-actions"
