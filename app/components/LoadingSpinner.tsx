@@ -1,10 +1,8 @@
-import PropTypes from "prop-types";
 import type { FC } from "react";
 
 type LoadingSpinnerProps = {
-  pendingIntent: string;
+  pendingIntent: FormDataEntryValue | null | undefined;
 };
-
 const LoadingSpinner: FC<LoadingSpinnerProps> = ({ pendingIntent }) => {
   return (
     <>
@@ -59,10 +57,6 @@ const LoadingSpinner: FC<LoadingSpinnerProps> = ({ pendingIntent }) => {
       </div>
     </>
   );
-};
-
-LoadingSpinner.propTypes = {
-  pendingIntent: PropTypes.string.isRequired,
 };
 
 export default LoadingSpinner;
