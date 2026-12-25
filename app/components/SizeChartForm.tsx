@@ -185,6 +185,7 @@ export function SizeChartForm({
           </s-button>
           <s-button
             slot="secondary-actions"
+            variant="primary"
             tone="critical"
             onClick={openDeleteModal}
           >
