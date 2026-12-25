@@ -13,7 +13,6 @@ export function PasteFromSpreadsheet({ onApply }: Props) {
   const [text, setText] = useState("");
   const [firstRowIsHeader, setFirstRowIsHeader] = useState(true);
 
-  // লেখা বদলালেই নতুন করে parse
   const grid = useMemo(() => parseSpreadsheet(text), [text]);
   const width = grid[0]?.length ?? 0;
   const sizeCount = firstRowIsHeader ? grid.length - 1 : grid.length;
@@ -52,6 +51,7 @@ export function PasteFromSpreadsheet({ onApply }: Props) {
   return (
     <div
       style={{
+        flexBasis: "100%",
         marginTop: 12,
         padding: 16,
         border: "1px solid #e3e3e3",

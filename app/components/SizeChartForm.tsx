@@ -8,6 +8,25 @@ import { useMemo, useState } from "react";
 import { useNavigation, useSubmit } from "react-router";
 import LoadingSpinner from "./LoadingSpinner";
 import { PasteFromSpreadsheet } from "./PasteFromSpreadsheet";
+import {
+  closestCenter,
+  DndContext,
+  DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { SortableRow } from "./SortableRow";
+import { SizeChartPreview } from "./SizeChartPreview";
+import { SizeChartEditorStyles } from "./SizeChartEditorStyles";
 
 export type SizeChartProduct = { id: string; title: string };
 
@@ -63,9 +82,7 @@ export function SizeChartForm({
   const [note, setNote] = useState(start.note);
   const [headers, setHeaders] = useState<string[]>(start.headers);
   const [rows, setRows] = useState<string[][]>(start.rows);
-  const [products, setProducts] = useState<SizeChartProduct[]>(
-    initial.products,
-  );
+  const [products, setProducts] = useState<SizeChartProduct[]>(start.products);
 
   const submit = useSubmit();
   const shopify = useAppBridge();
@@ -128,6 +145,21 @@ export function SizeChartForm({
 
   const removeRow = (rowIndex: number) => {
     setRows(rows.filter((_, r) => r !== rowIndex));
+  };
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  const rowIds = rows.map((_, r) => `row-${r}`);
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = rowIds.indexOf(String(active.id));
+    const to = rowIds.indexOf(String(over.id));
+    setRows(arrayMove(rows, from, to));
   };
 
   const addColumn = () => {
@@ -231,93 +263,125 @@ export function SizeChartForm({
 
       {error && <s-banner tone="critical">{error}</s-banner>}
       {intro}
-      <s-section heading="Details">
-        <s-text-field
-          label="Title"
-          placeholder="e.g. Men's T-Shirt"
-          value={title}
-          onInput={(e) => setTitle(e.currentTarget.value)}
-        />
-        <s-select
-          label="Unit"
-          value={unit}
-          onChange={(e) => setUnit(e.currentTarget.value)}
-        >
-          <s-option value="cm">cm</s-option>
-          <s-option value="inch">inch</s-option>
-        </s-select>
-        <s-text-area
-          label="Note"
-          placeholder="e.g. Model is 180cm, wearing M"
-          value={note}
-          onInput={(e) => setNote(e.currentTarget.value)}
-        />
-      </s-section>
+      <SizeChartEditorStyles />
 
       <s-section heading="Size table">
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr>
-              {headers.map((header, c) => (
-                <th key={c} style={{ padding: 4 }}>
-                  <s-stack
-                    direction="inline"
-                    gap="small-200"
-                    alignItems="center"
-                  >
-                    <s-text-field
-                      label={`Column ${c + 1} name`}
-                      labelAccessibilityVisibility="exclusive"
-                      value={header}
-                      onInput={(e) => updateHeader(c, e.currentTarget.value)}
-                    />
-                    {c > 0 && (
-                      <s-button
-                        variant="tertiary"
-                        icon="delete"
-                        accessibilityLabel={`Remove ${header} column`}
-                        onClick={() => removeColumn(c)}
-                      />
-                    )}
-                  </s-stack>
-                </th>
-              ))}
-              <th />
-            </tr>
-          </thead>
+        <DndContext
+          id="size-table-dnd"
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[restrictToVerticalAxis]}
+          onDragEnd={handleDragEnd}
+        >
+          <div className="sn-table-wrap">
+            <table className="sn-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 36 }} />
+                  {headers.map((header, c) => (
+                    <th key={c}>
+                      <div className="sn-head-cell">
+                        <s-text-field
+                          label={`Column ${c + 1} name`}
+                          labelAccessibilityVisibility="exclusive"
+                          value={header}
+                          onInput={(e) =>
+                            updateHeader(c, e.currentTarget.value)
+                          }
+                        />
+                        {c > 0 ? (
+                          <s-button
+                            variant="tertiary"
+                            icon="delete"
+                            accessibilityLabel={`Remove ${header} column`}
+                            onClick={() => removeColumn(c)}
+                          />
+                        ) : (
+                          <span className="sn-icon-space" aria-hidden="true" />
+                        )}
+                      </div>
+                    </th>
+                  ))}
+                  <th style={{ width: 44 }} />
+                </tr>
+              </thead>
 
-          <tbody>
-            {rows.map((row, r) => (
-              <tr key={r}>
-                {row.map((cell, c) => (
-                  <td key={c} style={{ padding: 4 }}>
-                    <s-text-field
-                      label={`Row ${r + 1}, ${headers[c]}`}
-                      labelAccessibilityVisibility="exclusive"
-                      value={cell}
-                      onInput={(e) => updateCell(r, c, e.currentTarget.value)}
-                    />
-                  </td>
-                ))}
-                <td style={{ padding: 4 }}>
-                  <s-button
-                    variant="tertiary"
-                    icon="delete"
-                    accessibilityLabel={`Remove row ${r + 1}`}
-                    onClick={() => removeRow(r)}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+              <SortableContext
+                items={rowIds}
+                strategy={verticalListSortingStrategy}
+              >
+                <tbody>
+                  {rows.map((row, r) => (
+                    <SortableRow
+                      key={rowIds[r]}
+                      id={rowIds[r]}
+                      label={`Reorder ${row[0] || `row ${r + 1}`}`}
+                    >
+                      {row.map((cell, c) => (
+                        <td key={c}>
+                          <div className="sn-head-cell">
+                            <s-text-field
+                              label={`Row ${r + 1}, ${headers[c]}`}
+                              labelAccessibilityVisibility="exclusive"
+                              placeholder={c === 0 ? "Size" : "—"}
+                              value={cell}
+                              onInput={(e) =>
+                                updateCell(r, c, e.currentTarget.value)
+                              }
+                            />
+                            <span
+                              className="sn-icon-space"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </td>
+                      ))}
+                      <td>
+                        <s-button
+                          variant="tertiary"
+                          icon="delete"
+                          accessibilityLabel={`Remove ${row[0] || `row ${r + 1}`}`}
+                          onClick={() => removeRow(r)}
+                        />
+                      </td>
+                    </SortableRow>
+                  ))}
+                </tbody>
+              </SortableContext>
+            </table>
+          </div>
+        </DndContext>
 
-        <s-stack direction="inline" gap="base">
-          <s-button onClick={addRow}>Add size</s-button>
-          <s-button onClick={addColumn}>Add measurement</s-button>
-        </s-stack>
-        <PasteFromSpreadsheet onApply={applyPastedTable} />
+        <div className="sn-toolbar">
+          <div className="sn-toolbar-group">
+            <s-button icon="plus" onClick={addRow}>
+              Add size
+            </s-button>
+            <s-button icon="plus" onClick={addColumn}>
+              Add measurement
+            </s-button>
+          </div>
+          <PasteFromSpreadsheet onApply={applyPastedTable} />
+        </div>
+        <div className="sn-hint">Tip: drag ⠿ to reorder sizes.</div>
       </s-section>
+
+      <s-section heading="Preview">
+        <s-paragraph>
+          This is how shoppers will see your size chart.
+        </s-paragraph>
+        <div style={{ padding: "16px 0" }}>
+          <SizeChartPreview
+            key={unit}
+            title={title}
+            unit={unit}
+            note={note}
+            headers={headers}
+            rows={rows}
+          />
+        </div>
+      </s-section>
+
       <s-section heading="Products">
         <s-paragraph>Choose which products show this size chart.</s-paragraph>
 
