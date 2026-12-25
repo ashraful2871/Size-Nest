@@ -85,31 +85,43 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     };
   }
 };
+// Chart এর ক্ষুদ্র preview: গাঢ় header + row এর লাইন
+function ChartThumb({ columns, rows }: { columns: number; rows: number }) {
+  const cols = Math.min(Math.max(columns, 2), 4); // ২ থেকে ৪ ভাগ
+  const lines = Math.min(Math.max(rows, 2), 4); // ২ থেকে ৪ লাইন
+  const startX = 8;
+  const totalWidth = 24;
+  const colWidth = totalWidth / cols;
 
-// ==================== Helpers ====================
-const AVATAR_COLORS = [
-  ["#e8f0fe", "#1a56db"],
-  ["#e3f5ea", "#1a6b43"],
-  ["#fdf2e9", "#b4570b"],
-  ["#f3e8fd", "#7c3aed"],
-  ["#fde8ef", "#be185d"],
-  ["#e6f6f8", "#0e7490"],
-];
-
-// নাম থেকে সবসময় একই রং (তাই প্রতিবার একই chart এর একই রং)
-function avatarColor(title: string) {
-  let hash = 0;
-  for (const ch of title) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-}
-
-// "Men's T-Shirt" → "MT"
-function initials(title: string) {
-  const words = title
-    .replace(/[^\p{L}\p{N}\s]/gu, "")
-    .split(/\s+/)
-    .filter(Boolean);
-  return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase() || "?";
+  return (
+    <span className="sl-thumb" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        {/* Header */}
+        <rect
+          x={startX}
+          y="9"
+          width={totalWidth}
+          height="5"
+          rx="1.5"
+          fill="#1c1c1a"
+        />
+        {/* Rows */}
+        {Array.from({ length: lines }).map((_, r) =>
+          Array.from({ length: cols }).map((_, c) => (
+            <rect
+              key={`${r}-${c}`}
+              x={startX + c * colWidth + 1}
+              y={17 + r * 4}
+              width={colWidth - 2}
+              height="2"
+              rx="1"
+              fill="#c9c9c9"
+            />
+          )),
+        )}
+      </svg>
+    </span>
+  );
 }
 
 // ==================== Styles ====================
@@ -228,17 +240,19 @@ function ListStyles() {
         align-items: center;
         gap: 12px;
       }
-      .sl-avatar {
-        width: 38px;
-        height: 38px;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 10px;
-        font-size: 13px;
-        font-weight: 650;
-      }
+.sl-thumb {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e3e3e3;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 150ms ease;
+}
+.sl-table tbody tr:hover .sl-thumb { border-color: #c9c9c9; }
       .sl-title {
         font-weight: 600;
         color: #1c1c1a;
@@ -542,7 +556,6 @@ export default function SizeCharts() {
                   </thead>
                   <tbody>
                     {visibleCharts.map((c) => {
-                      const [bg, fg] = avatarColor(c.title);
                       const extra = c.sizes.length - 5;
                       return (
                         <tr
@@ -553,13 +566,10 @@ export default function SizeCharts() {
                         >
                           <td>
                             <div className="sl-title-cell">
-                              <span
-                                className="sl-avatar"
-                                style={{ background: bg, color: fg }}
-                                aria-hidden="true"
-                              >
-                                {initials(c.title)}
-                              </span>
+                              <ChartThumb
+                                columns={c.measurements.length + 1}
+                                rows={c.sizes.length}
+                              />
                               <div>
                                 <Link
                                   to={`/app/size-charts/${c.numericId}`}
