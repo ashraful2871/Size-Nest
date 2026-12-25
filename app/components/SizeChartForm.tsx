@@ -83,6 +83,7 @@ export function SizeChartForm({
   const [headers, setHeaders] = useState<string[]>(start.headers);
   const [rows, setRows] = useState<string[][]>(start.rows);
   const [products, setProducts] = useState<SizeChartProduct[]>(start.products);
+  const [showErrors, setShowErrors] = useState(false);
 
   const submit = useSubmit();
   const shopify = useAppBridge();
@@ -101,6 +102,64 @@ export function SizeChartForm({
     [headers, initial, note, products, rows, title, unit],
   );
 
+  const validation = useMemo(() => {
+    const plural = (n: number, word: string) =>
+      `${n} ${word}${n === 1 ? "" : "s"}`;
+
+    const sizeNames = rows.map((row) => (row[0] ?? "").trim());
+    const seen = new Set<string>();
+    const duplicates = new Set<string>();
+    sizeNames.forEach((name) => {
+      if (!name) return;
+      const key = name.toLowerCase();
+      if (seen.has(key)) duplicates.add(name);
+      seen.add(key);
+    });
+
+    const missingSizeNames = sizeNames.filter((n) => !n).length;
+    const emptyHeaders = headers.filter((h) => !h.trim()).length;
+
+    const measurementCells = rows.flatMap((row) => row.slice(1));
+    const emptyCells = measurementCells.filter((c) => !c.trim()).length;
+    const filledCells = measurementCells.length - emptyCells;
+    const noNumberCells = measurementCells.filter(
+      (c) => c.trim() && !/\d/.test(c),
+    ).length;
+
+    const warnings: string[] = [];
+    if (duplicates.size > 0) {
+      warnings.push(
+        `Size ${[...duplicates].join(", ")} appears more than once.`,
+      );
+    }
+    if (missingSizeNames > 0) {
+      warnings.push(
+        `${plural(missingSizeNames, "row")} ${missingSizeNames === 1 ? "has" : "have"} no size name.`,
+      );
+    }
+    if (emptyHeaders > 0) {
+      warnings.push(
+        `${plural(emptyHeaders, "column")} ${emptyHeaders === 1 ? "has" : "have"} no name.`,
+      );
+    }
+    if (emptyCells > 0 && filledCells > 0) {
+      warnings.push(
+        `${plural(emptyCells, "measurement")} ${emptyCells === 1 ? "is" : "are"} empty.`,
+      );
+    }
+    if (noNumberCells > 0) {
+      warnings.push(
+        `${plural(noNumberCells, "cell")} ${noNumberCells === 1 ? "has" : "have"} no numbers, so the cm/inch switch can't convert ${noNumberCells === 1 ? "it" : "them"}.`,
+      );
+    }
+
+    return {
+      warnings,
+      titleMissing: !title.trim(),
+      noRows: rows.length === 0,
+    };
+  }, [title, headers, rows]);
+
   const handleDiscard = () => {
     setTitle(initial.title);
     setUnit(initial.unit);
@@ -108,6 +167,7 @@ export function SizeChartForm({
     setHeaders(initial.headers);
     setRows(initial.rows);
     setProducts(initial.products);
+    setShowErrors(false);
   };
   const handleDuplicate = async () => {
     await shopify.saveBar.hide(SAVE_BAR_ID);
@@ -173,6 +233,15 @@ export function SizeChartForm({
   };
 
   const handleSave = async () => {
+    if (validation.titleMissing || validation.noRows) {
+      setShowErrors(true);
+      shopify.toast.show(
+        validation.noRows ? "Add at least one size" : "Add a title to save",
+        { isError: true },
+      );
+      return;
+    }
+
     await shopify.saveBar.hide(SAVE_BAR_ID);
     submit(
       {
@@ -272,6 +341,11 @@ export function SizeChartForm({
                 label="Title"
                 placeholder="e.g. Men's T-Shirt"
                 value={title}
+                error={
+                  showErrors && validation.titleMissing
+                    ? "Add a title so you can find this chart later"
+                    : undefined
+                }
                 onInput={(e) => setTitle(e.currentTarget.value)}
               />
               <s-select
@@ -291,6 +365,25 @@ export function SizeChartForm({
             </s-section>
 
             <s-section heading="Size table">
+              {validation.warnings.length > 0 && (
+                <div style={{ marginBottom: 12 }}>
+                  <s-banner tone="warning" heading="Check your size table">
+                    <s-unordered-list>
+                      {validation.warnings.map((w) => (
+                        <s-list-item key={w}>{w}</s-list-item>
+                      ))}
+                    </s-unordered-list>
+                  </s-banner>
+                </div>
+              )}
+
+              {showErrors && validation.noRows && (
+                <div style={{ marginBottom: 12 }}>
+                  <s-banner tone="critical">
+                    Add at least one size before saving.
+                  </s-banner>
+                </div>
+              )}
               <DndContext
                 id="size-table-dnd"
                 sensors={sensors}
