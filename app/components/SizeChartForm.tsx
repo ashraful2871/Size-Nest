@@ -38,6 +38,8 @@ const DELETE_MODAL_ID = "delete-size-chart-modal";
 type Props = {
   heading: string;
   initial: SizeChartValues;
+  prefill?: SizeChartValues;
+  intro?: React.ReactNode;
   error?: string;
   canDelete?: boolean;
   assignedCount?: number;
@@ -47,16 +49,19 @@ type Props = {
 export function SizeChartForm({
   heading,
   initial,
+  prefill,
+  intro,
   error,
   canDelete = false,
   assignedCount = 0,
   children,
 }: Props) {
-  const [title, setTitle] = useState(initial.title);
-  const [unit, setUnit] = useState(initial.unit);
-  const [note, setNote] = useState(initial.note);
-  const [headers, setHeaders] = useState<string[]>(initial.headers);
-  const [rows, setRows] = useState<string[][]>(initial.rows);
+  const start = prefill ?? initial;
+  const [title, setTitle] = useState(start.title);
+  const [unit, setUnit] = useState(start.unit);
+  const [note, setNote] = useState(start.note);
+  const [headers, setHeaders] = useState<string[]>(start.headers);
+  const [rows, setRows] = useState<string[][]>(start.rows);
   const [products, setProducts] = useState<SizeChartProduct[]>(
     initial.products,
   );
@@ -216,7 +221,7 @@ export function SizeChartForm({
       )}
 
       {error && <s-banner tone="critical">{error}</s-banner>}
-
+      {intro}
       <s-section heading="Details">
         <s-text-field
           label="Title"

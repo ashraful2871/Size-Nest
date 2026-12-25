@@ -1,10 +1,12 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { useActionData, useLoaderData } from "react-router";
+import { useActionData, useLoaderData, useSearchParams } from "react-router";
 import { authenticate } from "../shopify.server";
 import { SizeChartForm, EMPTY_SIZE_CHART } from "../components/SizeChartForm";
 import { canCreateChart } from "app/plan.server";
 import { safeParse } from "app/utils";
 import { syncProductAssignments } from "app/size-chart.server";
+import { TemplatePicker } from "app/components/TemplatePicker";
+import { getTemplate } from "app/size-chart-templates";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   return { canCreate: await canCreateChart(request) };
@@ -85,15 +87,20 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export default function NewSizeChart() {
   const { canCreate } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
+  const [searchParams] = useSearchParams();
+  const template = getTemplate(searchParams.get("template"));
 
   const limitMessage = canCreate
     ? undefined
     : "You can only create 1 size chart on the Free plan. Upgrade to Pro from the Plan page to create unlimited size charts.";
   return (
     <SizeChartForm
+      key={template?.id ?? "blank"}
       heading="New size chart"
       initial={EMPTY_SIZE_CHART}
+      prefill={template?.values}
       error={actionData?.error ?? limitMessage}
+      intro={<TemplatePicker selectedId={template?.id ?? null} />}
     />
   );
 }
