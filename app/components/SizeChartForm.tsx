@@ -7,6 +7,7 @@ import {
 import { useMemo, useState } from "react";
 import { useNavigation, useSubmit } from "react-router";
 import LoadingSpinner from "./LoadingSpinner";
+import { PasteFromSpreadsheet } from "./PasteFromSpreadsheet";
 
 export type SizeChartProduct = { id: string; title: string };
 
@@ -164,6 +165,14 @@ export function SizeChartForm({
     submit({ intent: "delete" }, { method: "post" });
   };
 
+  const applyPastedTable = (newHeaders: string[], newRows: string[][]) => {
+    setHeaders(newHeaders);
+    setRows(newRows);
+    shopify.toast.show(
+      `Imported ${newRows.length} size${newRows.length === 1 ? "" : "s"}`,
+    );
+  };
+
   return (
     <s-page heading={heading}>
       <s-link slot="breadcrumb-actions" href="/app/size-charts">
@@ -307,6 +316,7 @@ export function SizeChartForm({
           <s-button onClick={addRow}>Add size</s-button>
           <s-button onClick={addColumn}>Add measurement</s-button>
         </s-stack>
+        <PasteFromSpreadsheet onApply={applyPastedTable} />
       </s-section>
       <s-section heading="Products">
         <s-paragraph>Choose which products show this size chart.</s-paragraph>
