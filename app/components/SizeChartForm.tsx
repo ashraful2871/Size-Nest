@@ -183,14 +183,6 @@ export function SizeChartForm({
           >
             Duplicate
           </s-button>
-          <s-button
-            slot="secondary-actions"
-            variant="primary"
-            tone="critical"
-            onClick={openDeleteModal}
-          >
-            Delete
-          </s-button>
 
           <Modal id={DELETE_MODAL_ID}>
             <div style={{ padding: "16px", lineHeight: 1.5 }}>
@@ -328,6 +320,20 @@ export function SizeChartForm({
           {products.length > 0 ? "Edit products" : "Select products"}
         </s-button>
       </s-section>
+      {canDelete && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            paddingBlock: 16,
+          }}
+        >
+          <s-button variant="primary" tone="critical" onClick={openDeleteModal}>
+            Delete size chart
+          </s-button>
+        </div>
+      )}
+
       {children}
     </s-page>
   );
