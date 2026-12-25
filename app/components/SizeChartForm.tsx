@@ -8,12 +8,15 @@ import { useMemo, useState } from "react";
 import { useNavigation, useSubmit } from "react-router";
 import LoadingSpinner from "./LoadingSpinner";
 
+export type SizeChartProduct = { id: string; title: string };
+
 export type SizeChartValues = {
   title: string;
   unit: string;
   note: string;
   headers: string[];
   rows: string[][];
+  products: SizeChartProduct[];
 };
 
 export const EMPTY_SIZE_CHART: SizeChartValues = {
@@ -26,6 +29,7 @@ export const EMPTY_SIZE_CHART: SizeChartValues = {
     ["M", "", ""],
     ["L", "", ""],
   ],
+  products: [],
 };
 
 const SAVE_BAR_ID = "size-chart-save-bar";
@@ -53,6 +57,9 @@ export function SizeChartForm({
   const [note, setNote] = useState(initial.note);
   const [headers, setHeaders] = useState<string[]>(initial.headers);
   const [rows, setRows] = useState<string[][]>(initial.rows);
+  const [products, setProducts] = useState<SizeChartProduct[]>(
+    initial.products,
+  );
 
   const submit = useSubmit();
   const shopify = useAppBridge();
@@ -63,9 +70,9 @@ export function SizeChartForm({
 
   const isDirty = useMemo(
     () =>
-      JSON.stringify({ title, unit, note, headers, rows }) !==
+      JSON.stringify({ title, unit, note, headers, rows, products }) !==
       JSON.stringify(initial),
-    [headers, initial, note, rows, title, unit],
+    [headers, initial, note, products, rows, title, unit],
   );
 
   const handleDiscard = () => {
@@ -74,6 +81,18 @@ export function SizeChartForm({
     setNote(initial.note);
     setHeaders(initial.headers);
     setRows(initial.rows);
+    setProducts(initial.products);
+  };
+
+  const openProductPicker = async () => {
+    const selected = await shopify.resourcePicker({
+      type: "product",
+      multiple: true,
+      selectionIds: products.map((p) => ({ id: p.id })),
+    });
+
+    if (!selected) return;
+    setProducts(selected.map((p) => ({ id: p.id, title: p.title })));
   };
 
   const updateCell = (rowIndex: number, colIndex: number, value: string) => {
@@ -117,6 +136,8 @@ export function SizeChartForm({
         unit,
         note,
         chartData: JSON.stringify({ headers, rows }),
+        productIds: JSON.stringify(products.map((p) => p.id)),
+        previousProductIds: JSON.stringify(initial.products.map((p) => p.id)),
       },
       { method: "post" },
     );
@@ -274,6 +295,23 @@ export function SizeChartForm({
           <s-button onClick={addRow}>Add size</s-button>
           <s-button onClick={addColumn}>Add measurement</s-button>
         </s-stack>
+      </s-section>
+      <s-section heading="Products">
+        <s-paragraph>Choose which products show this size chart.</s-paragraph>
+
+        {products.length === 0 ? (
+          <s-paragraph>No products selected yet.</s-paragraph>
+        ) : (
+          <s-unordered-list>
+            {products.map((p) => (
+              <s-list-item key={p.id}>{p.title}</s-list-item>
+            ))}
+          </s-unordered-list>
+        )}
+
+        <s-button onClick={openProductPicker}>
+          {products.length > 0 ? "Edit products" : "Select products"}
+        </s-button>
       </s-section>
       {children}
     </s-page>

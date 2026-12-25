@@ -3,6 +3,8 @@ import { useActionData, useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import { SizeChartForm, EMPTY_SIZE_CHART } from "../components/SizeChartForm";
 import { canCreateChart } from "app/plan.server";
+import { safeParse } from "app/utils";
+import { syncProductAssignments } from "app/size-chart.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   return { canCreate: await canCreateChart(request) };
@@ -57,6 +59,24 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     return {
       error: userErrors.map((e: { message: string }) => e.message).join(", "),
     };
+  }
+
+  const productIds: string[] =
+    safeParse(String(formData.get("productIds") ?? "")) ?? [];
+  const createdId: string | undefined =
+    json.data?.metaobjectCreate?.metaobject?.id;
+
+  if (createdId && productIds.length > 0) {
+    const assignError = await syncProductAssignments(
+      admin,
+      createdId,
+      [],
+      productIds,
+    );
+    if (assignError) {
+      const numericId = createdId.split("/").pop();
+      return redirect(`/app/size-charts/${numericId}`);
+    }
   }
 
   return redirect("/app/size-charts?toast=created");

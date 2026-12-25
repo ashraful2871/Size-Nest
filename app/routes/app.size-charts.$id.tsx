@@ -1,6 +1,6 @@
-import ProductAssignment from "app/components/ProductAssignment";
 import { SizeChartForm } from "app/components/SizeChartForm";
 import { authenticate } from "app/shopify.server";
+import { syncProductAssignments } from "app/size-chart.server";
 import { safeParse } from "app/utils";
 import {
   ActionFunctionArgs,
@@ -57,8 +57,8 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
       note: getField("note") ?? "",
       headers: chartData?.headers ?? (["Size"] as string[]),
       rows: chartData?.rows ?? ([] as string[]),
+      products: assignedProducts,
     },
-    assignedProducts,
   };
 };
 
@@ -99,85 +99,22 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
   }
 
   if (intent === "assign") {
-    const selectedIds: string[] =
-      safeParse(String(formData.get("selectedIds"))) ?? [];
+    const productIds: string[] =
+      safeParse(String(formData.get("productIds") ?? "")) ?? [];
     const previousIds: string[] =
-      safeParse(String(formData.get("previousIds"))) ?? [];
+      safeParse(String(formData.get("previousProductIds") ?? "")) ?? [];
 
-    const toAdd = selectedIds.filter((id) => !previousIds.includes(id));
-    const toRemove = previousIds.filter((id) => !selectedIds.includes(id));
-    console.log("Age Chilo:", previousIds);
-    console.log("Ekhon bachay:", selectedIds);
-    console.log("Jog hobe:", toAdd);
-    console.log("Sorbe:", toRemove);
-
-    if (toAdd.length > 0) {
-      const response = await admin.graphql(
-        `#graphql 
-        mutation AssignSizeChart ($metafields: [MetafieldsSetInput!]!){
-          metafieldsSet(metafields:$metafields){
-            metafields  {id}
-            userErrors  {field message}
-          }
-        }
-        `,
-        {
-          variables: {
-            metafields: toAdd.map((productId) => ({
-              ownerId: productId,
-              namespace: "$app",
-              key: "size_chart",
-              type: "metaobject_reference",
-              value: gid,
-            })),
-          },
-        },
-      );
-      const json = await response.json();
-      const userErrors = json.data?.metafieldsSet?.userErrors ?? [];
-
-      if (userErrors.length > 0) {
-        return {
-          error: userErrors
-            .map((e: { message: string }) => e.message)
-            .join(", "),
-        };
-      }
+    const assignError = await syncProductAssignments(
+      admin,
+      gid,
+      previousIds,
+      productIds,
+    );
+    if (assignError) {
+      return { error: assignError };
     }
 
-    if (toRemove.length > 0) {
-      const response = await admin.graphql(
-        `#graphql
-        
-        mutation UnassignSizeChart($metafields:[MetafieldIdentifierInput!]!){
-          
-          metafieldsDelete(metafields: $metafields){
-            deletedMetafields {ownerId}
-            userErrors {field message}
-          }
-        }
-        `,
-        {
-          variables: {
-            metafields: toRemove.map((productId) => ({
-              ownerId: productId,
-              namespace: "$app",
-              key: "size_chart",
-            })),
-          },
-        },
-      );
-      const json = await response.json();
-      const userErrors = json.data?.metafieldsDelete?.userErrors ?? [];
-      if (userErrors.length > 0) {
-        return {
-          error: userErrors
-            .map((e: { message: string }) => e.message)
-            .join(", "),
-        };
-      }
-    }
-    return null;
+    return redirect("/app/size-charts?toast=saved");
   }
   const title = String(formData.get("title") ?? "");
   const unit = String(formData.get("unit") ?? "cm");
@@ -224,7 +161,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
 };
 
 const EditSizeChart = () => {
-  const { initial, assignedProducts } = useLoaderData<typeof loader>();
+  const { initial } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
   return (
@@ -233,10 +170,8 @@ const EditSizeChart = () => {
       initial={initial}
       error={actionData?.error}
       canDelete
-      assignedCount={assignedProducts.length}
-    >
-      <ProductAssignment products={assignedProducts} />
-    </SizeChartForm>
+      assignedCount={initial.products.length}
+    ></SizeChartForm>
   );
 };
 
