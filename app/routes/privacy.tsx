@@ -1,10 +1,11 @@
+import { SUPPORT_EMAIL } from "app/constants";
 import type { MetaFunction } from "react-router";
 
 export const meta: MetaFunction = () => [
   { title: "Privacy Policy – SizeNest" },
 ];
 
-const CONTACT_EMAIL = "তোমার_support_email"; // 👈 বদলাও
+const CONTACT_EMAIL = SUPPORT_EMAIL;
 const LAST_UPDATED = "December 24, 2026";
 
 export default function Privacy() {

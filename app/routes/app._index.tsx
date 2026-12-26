@@ -6,8 +6,7 @@ import {
 } from "react-router";
 import { authenticate } from "../shopify.server";
 import { timeAgo } from "app/utils";
-
-const SUPPORT_EMAIL = "support@example.com";
+import { SUPPORT_EMAIL } from "app/constants";
 
 type ChartNode = {
   id: string;
