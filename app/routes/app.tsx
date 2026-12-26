@@ -1,5 +1,6 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import {
+  Link,
   Outlet,
   useLoaderData,
   useNavigation,
@@ -9,7 +10,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 import { BILLING_ENABLED } from "app/plan.server";
-import { useAppBridge } from "@shopify/app-bridge-react";
+import { NavMenu, useAppBridge } from "@shopify/app-bridge-react";
 import { useEffect } from "react";
 
 function LoadingIndicator() {
@@ -38,11 +39,13 @@ export default function App() {
   return (
     <AppProvider apiKey={apiKey}>
       <LoadingIndicator />
-      <s-app-nav>
-        <s-link href="/app">Home</s-link>
-        <s-link href="/app/size-charts">Size Charts</s-link>
-        {billingEnabled && <s-link href="/app/billing">Plan</s-link>}
-      </s-app-nav>
+      <NavMenu>
+        <Link to="/app" rel="home">
+          Home
+        </Link>
+        <Link to="/app/size-charts">Size Charts</Link>
+        {billingEnabled && <Link to="/app/billing">Plan</Link>}
+      </NavMenu>
       <Outlet />
     </AppProvider>
   );
