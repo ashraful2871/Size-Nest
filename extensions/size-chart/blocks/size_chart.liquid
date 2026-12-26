@@ -2,8 +2,10 @@
 
 {% if chart != blank %}
   {% assign data = chart.chart_data.value %}
+  {% assign accent = block.settings.accent | default: '#111111' %}
+  {% assign title_id = 'sizenest-title-' | append: block.id %}
 
-  <div class="sizenest" style="--sizenest-accent: {{ block.settings.accent }};">
+  <div class="sizenest" style="--sizenest-accent: {{ accent | escape }};">
     <button
       type="button"
       class="sizenest__trigger"
@@ -12,61 +14,66 @@
       {{ block.settings.button_text | escape }}
     </button>
 
-    <dialog class="sizenest__dialog" data-base-unit="{{ chart.unit.value | escape }}">
+    <dialog
+      class="sizenest__dialog"
+      data-base-unit="{{ chart.unit.value | escape }}"
+      aria-labelledby="{{ title_id }}"
+    >
       <div class="sizenest__header">
-        <h3>{{ chart.title.value | escape }}</h3>
+        <h3 id="{{ title_id }}">{{ chart.title.value | escape }}</h3>
         <form method="dialog">
-          <button class="sizenest__close" aria-label="Close">✕</button>
+          <button class="sizenest__close" aria-label="Close size guide">✕</button>
         </form>
       </div>
 
-    <div class="sizenest__toolbar">
-  <p class="sizenest__unit">
-    All measurements in <span class="sizenest__unit-label">{{ chart.unit.value | escape }}</span>
-  </p>
+      <div class="sizenest__toolbar">
+        <p class="sizenest__unit">
+          All measurements in
+          <span class="sizenest__unit-label">{{ chart.unit.value | escape }}</span>
+        </p>
 
-  <div class="sizenest__units" role="group" aria-label="Measurement unit">
- {% assign units = "cm,inch" | split: "," %}
-{% for u in units %}
-      <button
-        type="button"
-        class="sizenest__unit-btn{% if chart.unit.value == u %} is-active{% endif %}"
-        data-unit="{{ u }}"
-        aria-pressed="{% if chart.unit.value == u %}true{% else %}false{% endif %}"
-      >
-        {{ u }}
-      </button>
-    {% endfor %}
-  </div>
-</div>
+        <div class="sizenest__units" role="group" aria-label="Measurement unit">
+          {% assign units = 'cm,inch' | split: ',' %}
+          {% for u in units %}
+            <button
+              type="button"
+              class="sizenest__unit-btn{% if chart.unit.value == u %} is-active{% endif %}"
+              data-unit="{{ u }}"
+              aria-pressed="{% if chart.unit.value == u %}true{% else %}false{% endif %}"
+            >
+              {{ u }}
+            </button>
+          {% endfor %}
+        </div>
+      </div>
 
       <div class="sizenest__scroll">
         <table class="sizenest__table">
           <thead>
             <tr>
               {% for header in data.headers %}
-                <th>{{ header | escape }}</th>
+                <th scope="col">{{ header | escape }}</th>
               {% endfor %}
             </tr>
           </thead>
           <tbody>
-  {% for row in data.rows %}
-    <tr>
-      {% for cell in row %}
-        {% if forloop.first %}
-          <td>{{ cell | escape }}</td>
-        {% else %}
-          <td data-original="{{ cell | escape }}">{{ cell | escape }}</td>
-        {% endif %}
-      {% endfor %}
-    </tr>
-  {% endfor %}
-</tbody>
+            {% for row in data.rows %}
+              <tr>
+                {% for cell in row %}
+                  {% if forloop.first %}
+                    <th scope="row">{{ cell | escape }}</th>
+                  {% else %}
+                    <td data-original="{{ cell | escape }}">{{ cell | escape }}</td>
+                  {% endif %}
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
         </table>
       </div>
 
       {% if chart.note.value != blank %}
-        <p class="sizenest__note">{{ chart.note.value | escape }}</p>
+        <p class="sizenest__note">{{ chart.note.value | escape | newline_to_br }}</p>
       {% endif %}
     </dialog>
   </div>
@@ -77,7 +84,7 @@
   "name": "Size chart",
   "target": "section",
   "stylesheet": "sizenest.css",
-"javascript": "sizenest.js",
+  "javascript": "sizenest.js",
   "settings": [
     {
       "type": "text",
