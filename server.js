@@ -14,7 +14,7 @@ const host = process.env.HOST;
 const app = express();
 app.disable("x-powered-by");
 app.use(compression());
-
+app.set("trust proxy", 1);
 app.use(
   "/assets",
   express.static("build/client/assets", { immutable: true, maxAge: "1y" }),
