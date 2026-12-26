@@ -2,7 +2,11 @@ import { SizeChartForm } from "app/components/SizeChartForm";
 import { useToastFromUrl } from "app/hooks/useToastFromUrl";
 import { canCreateChart } from "app/plan.server";
 import { authenticate } from "app/shopify.server";
-import { createSizeChart, syncProductAssignments } from "app/size-chart.server";
+import {
+  createSizeChart,
+  requireSizeChartGid,
+  syncProductAssignments,
+} from "app/size-chart.server";
 import { safeParse } from "app/utils";
 import {
   ActionFunctionArgs,
@@ -15,7 +19,7 @@ import {
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
 
-  const gid = `gid://shopify/Metaobject/${params.id}`;
+  const gid = await requireSizeChartGid(admin, params.id);
 
   const response = await admin.graphql(
     `#graphql
@@ -68,7 +72,8 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 export const action = async ({ request, params }: ActionFunctionArgs) => {
   const { admin, redirect } = await authenticate.admin(request);
 
-  const gid = `gid://shopify/Metaobject/${params.id}`;
+  // Runs before every intent: save, delete and duplicate.
+  const gid = await requireSizeChartGid(admin, params.id);
 
   const formData = await request.formData();
   const intent = formData.get("intent");

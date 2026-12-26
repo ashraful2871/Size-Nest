@@ -15,6 +15,58 @@ function chunk<T>(items: T[], size: number): T[][] {
   return groups;
 }
 
+const notFound = () => new Response("Size chart not found", { status: 404 });
+
+type GraphqlError = { path?: unknown[]; extensions?: { code?: string } };
+
+function isMetaobjectAccessDenied(error: unknown) {
+  const errors: GraphqlError[] | undefined = (
+    error as { body?: { errors?: { graphQLErrors?: GraphqlError[] } } } | null
+  )?.body?.errors?.graphQLErrors;
+
+  return (
+    Array.isArray(errors) &&
+    errors.length > 0 &&
+    errors.every(
+      (e) =>
+        e.extensions?.code === "ACCESS_DENIED" && e.path?.[0] === "metaobject",
+    )
+  );
+}
+
+export async function requireSizeChartGid(
+  admin: AdminApi,
+  numericId: string | undefined,
+): Promise<string> {
+  if (!numericId || !/^\d+$/.test(numericId)) throw notFound();
+
+  const gid = `gid://shopify/Metaobject/${numericId}`;
+
+  let json;
+  try {
+    const response = await admin.graphql(
+      `#graphql
+      query SizeChartOwnership($id: ID!) {
+        metaobject(id: $id) { type }
+        metaobjects(type: "$app:size_chart", first: 1) { nodes { type } }
+      }`,
+      { variables: { id: gid } },
+    );
+    json = await response.json();
+  } catch (error) {
+    if (isMetaobjectAccessDenied(error)) throw notFound();
+    throw error;
+  }
+
+  const type: string | undefined = json.data?.metaobject?.type;
+  const sizeChartType: string | undefined =
+    json.data?.metaobjects?.nodes?.[0]?.type;
+
+  if (!type || type !== sizeChartType) throw notFound();
+
+  return gid;
+}
+
 export async function syncProductAssignments(
   admin: AdminApi,
   chartGid: string,
