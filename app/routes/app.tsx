@@ -1,5 +1,6 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import {
+  isRouteErrorResponse,
   Link,
   Outlet,
   useLoaderData,
@@ -51,11 +52,32 @@ export default function App() {
   );
 }
 
-// Shopify needs React Router to catch some thrown responses, so that their headers are included in the response.
 export function ErrorBoundary() {
-  return boundary.error(useRouteError());
-}
+  const error = useRouteError();
 
+  if (isRouteErrorResponse(error)) {
+    if (error.status === 200 && typeof error.data === "string") {
+      return <div dangerouslySetInnerHTML={{ __html: error.data }} />;
+    }
+
+    if (error.status === 401) {
+      return <div style={{ padding: 24 }}>Handling response</div>;
+    }
+
+    if (error.status === 404) {
+      return (
+        <s-page heading="Not found">
+          <s-section>
+            <s-paragraph>We couldn&apos;t find that size chart.</s-paragraph>
+            <s-button href="/app/size-charts">Back to size charts</s-button>
+          </s-section>
+        </s-page>
+      );
+    }
+  }
+
+  return boundary.error(error);
+}
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
