@@ -51,13 +51,57 @@ export default function App() {
     </AppProvider>
   );
 }
+function RecoverByReload() {
+  const [stuck, setStuck] = useState(false);
+
+  useEffect(() => {
+    let lastReload = 0;
+    try {
+      lastReload = Number(sessionStorage.getItem("sizenest-reload-at") || 0);
+    } catch {
+      // storage বন্ধ থাকলে কিছু না
+    }
+
+    if (Date.now() - lastReload < 10_000) {
+      setStuck(true); // একটু আগেই reload হয়েছে, আবার না
+      return;
+    }
+
+    try {
+      sessionStorage.setItem("sizenest-reload-at", String(Date.now()));
+    } catch {
+      // ?nothing
+    }
+    window.location.reload();
+  }, []);
+
+  if (stuck) {
+    return (
+      <s-page heading="Something went wrong">
+        <s-section>
+          <s-paragraph>
+            We couldn&apos;t load this page. Please refresh to try again.
+          </s-paragraph>
+          <s-button variant="primary" onClick={() => window.location.reload()}>
+            Refresh
+          </s-button>
+        </s-section>
+      </s-page>
+    );
+  }
+
+  return <div style={{ padding: 24 }}>Loading…</div>;
+}
 
 export function ErrorBoundary() {
   const error = useRouteError();
 
   if (isRouteErrorResponse(error)) {
-    if (error.status === 200 && typeof error.data === "string") {
-      return <div dangerouslySetInnerHTML={{ __html: error.data }} />;
+    if (error.status === 200) {
+      if (typeof error.data === "string" && error.data.includes("<script")) {
+        return <div dangerouslySetInnerHTML={{ __html: error.data }} />;
+      }
+      return <RecoverByReload />;
     }
 
     if (error.status === 401) {
