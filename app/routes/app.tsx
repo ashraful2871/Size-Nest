@@ -12,7 +12,7 @@ import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 import { BILLING_ENABLED } from "app/plan.server";
 import { NavMenu, useAppBridge } from "@shopify/app-bridge-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 function LoadingIndicator() {
   const shopify = useAppBridge();
@@ -63,7 +63,7 @@ function RecoverByReload() {
     }
 
     if (Date.now() - lastReload < 10_000) {
-      setStuck(true); // একটু আগেই reload হয়েছে, আবার না
+      setStuck(true);
       return;
     }
 
