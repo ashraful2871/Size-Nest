@@ -114,6 +114,24 @@ function toInch(cm: number) {
   return Math.round((cm / 2.54) * 10) / 10;
 }
 
+function scrollToSection(e: React.MouseEvent<HTMLAnchorElement>) {
+  const id = e.currentTarget.getAttribute("href")?.replace("#", "");
+  const target = id ? document.getElementById(id) : null;
+  if (!target) return;
+
+  e.preventDefault();
+
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  target.scrollIntoView({
+    behavior: reduceMotion ? "auto" : "smooth",
+    block: "start",
+  });
+
+  window.history.replaceState(window.history.state, "", `#${id}`);
+}
+
 // ==================== Components ====================
 function Icon({ d }: { d: string }) {
   return (
@@ -310,6 +328,7 @@ export default function Landing() {
 
         /* ---------- Sections ---------- */
         .lp-section { padding: 96px 0; }
+        .lp-section { padding: 96px 0; scroll-margin-top: 16px; }
         .lp-section--white { background: var(--card); border-top: 1px solid var(--sand); border-bottom: 1px solid var(--sand); }
         .lp-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--olive); }
         .lp-h2 { font-size: clamp(32px, 4vw, 46px); line-height: 1.1; margin: 12px 0 14px; max-width: 640px; }
@@ -405,10 +424,20 @@ export default function Landing() {
             SizeNest
           </a>
           <div className="lp-links">
-            <a href="#features">Features</a>
-            <a href="#how">How it works</a>
-            <a href="#faq">FAQ</a>
-            <a className="lp-btn lp-btn--dark" href="#how">
+            <a href="#features" onClick={scrollToSection}>
+              Features
+            </a>
+            <a href="#how" onClick={scrollToSection}>
+              How it works
+            </a>
+            <a href="#faq" onClick={scrollToSection}>
+              FAQ
+            </a>
+            <a
+              className="lp-btn lp-btn--dark"
+              href="#how"
+              onClick={scrollToSection}
+            >
               Get started
             </a>
           </div>
@@ -432,10 +461,18 @@ export default function Landing() {
               templates or your own spreadsheet.
             </p>
             <div className="lp-actions">
-              <a className="lp-btn lp-btn--dark" href="#how">
+              <a
+                className="lp-btn lp-btn--dark"
+                href="#how"
+                onClick={scrollToSection}
+              >
                 See how it works →
               </a>
-              <a className="lp-btn lp-btn--ghost" href="#features">
+              <a
+                className="lp-btn lp-btn--ghost"
+                href="#features"
+                onClick={scrollToSection}
+              >
                 Explore features
               </a>
             </div>
