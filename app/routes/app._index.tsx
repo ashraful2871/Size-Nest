@@ -1,4 +1,5 @@
 import {
+  Link,
   useLoaderData,
   useSubmit,
   type ActionFunctionArgs,
@@ -536,9 +537,9 @@ export default function Index() {
                 <ul className="sh-list">
                   {recentCharts.map((c) => (
                     <li key={c.id}>
-                      <a
+                      <Link
                         className="sh-row"
-                        href={`/app/size-charts/${c.numericId}`}
+                        to={`/app/size-charts/${c.numericId}`}
                       >
                         <span
                           className="sh-dot"
@@ -549,7 +550,7 @@ export default function Index() {
                         />
                         <span className="sh-row-title">{c.title}</span>
                         <span className="sh-muted">{timeAgo(c.updatedAt)}</span>
-                      </a>
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -559,9 +560,9 @@ export default function Index() {
           </s-section>
           <s-section heading="Quick actions">
             <div style={{ marginTop: 4 }}>
-              <a
+              <Link
                 className="sh-action"
-                href="/app/size-charts/new?template=mens-tops"
+                to="/app/size-charts/new?template=mens-tops"
               >
                 <span className="sh-action-icon" aria-hidden="true">
                   📋
@@ -572,9 +573,9 @@ export default function Index() {
                     Men&apos;s, women&apos;s, shoes, kids and more
                   </div>
                 </span>
-              </a>
+              </Link>
 
-              <a className="sh-action" href="/app/size-charts/new">
+              <Link className="sh-action" to="/app/size-charts/new">
                 <span className="sh-action-icon" aria-hidden="true">
                   📊
                 </span>
@@ -586,7 +587,7 @@ export default function Index() {
                     Copy from Excel or Google Sheets
                   </div>
                 </span>
-              </a>
+              </Link>
 
               <a
                 className="sh-action"
