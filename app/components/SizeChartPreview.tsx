@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Props = {
   title: string;
@@ -41,13 +41,46 @@ function MockProductPage() {
 export function SizeChartPreview({ title, unit, note, headers, rows }: Props) {
   const [device, setDevice] = useState<Device>("desktop");
   const [displayUnit, setDisplayUnit] = useState(unit);
+  const [showFade, setShowFade] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const dense = rows.length > 8;
+
+  const updateFade = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowFade(remaining > 4);
+  }, []);
+
+  useEffect(() => {
+    updateFade();
+  }, [updateFade, device, rows, headers, note, displayUnit]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [updateFade, device]);
 
   const card = (
-    <div className={`sn-card ${device === "mobile" ? "sn-card--mobile" : ""}`}>
+    <div
+      className={[
+        "sn-card",
+        device === "mobile" ? "sn-card--mobile" : "",
+        dense ? "sn-card--dense" : "",
+      ].join(" ")}
+    >
       <div className="sn-card-title">{title || "Untitled size chart"}</div>
 
       <div className="sn-card-toolbar">
-        <span>All measurements in {displayUnit}</span>
+        <span>
+          All measurements in {displayUnit}
+          {rows.length > 0 &&
+            ` · ${rows.length} size${rows.length === 1 ? "" : "s"}`}
+        </span>
         <div className="sn-pill" role="group" aria-label="Measurement unit">
           {["cm", "inch"].map((u) => (
             <button
@@ -63,31 +96,37 @@ export function SizeChartPreview({ title, unit, note, headers, rows }: Props) {
         </div>
       </div>
 
-      <div className="sn-card-scroll">
-        <table className="sn-card-table">
-          <thead>
-            <tr>
-              {headers.map((h, c) => (
-                <th key={c}>{h || "—"}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, r) => (
-              <tr key={r}>
-                {row.map((cell, c) => (
-                  <td key={c}>
-                    {cell
-                      ? c === 0
-                        ? cell
-                        : convertText(cell, unit, displayUnit)
-                      : "—"}
-                  </td>
+      <div className="sn-card-body">
+        <div className="sn-card-scroll" ref={scrollRef} onScroll={updateFade}>
+          <table className="sn-card-table">
+            <thead>
+              <tr>
+                {headers.map((h, c) => (
+                  <th key={c}>{h || "—"}</th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, c) => (
+                    <td key={c}>
+                      {cell
+                        ? c === 0
+                          ? cell
+                          : convertText(cell, unit, displayUnit)
+                        : "—"}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div
+          className={`sn-fade ${showFade ? "is-visible" : ""}`}
+          aria-hidden="true"
+        />
       </div>
 
       {note && <p className="sn-card-note">{note}</p>}

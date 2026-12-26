@@ -153,6 +153,9 @@ export function SizeChartEditorStyles() {
       }
       .sn-device-toggle button:focus-visible { outline: 2px solid #005bd3; }
 
+      /* =========================================================
+         4. Stage + device frames
+         ========================================================= */
       .sn-stage {
         display: flex;
         justify-content: center;
@@ -188,7 +191,7 @@ export function SizeChartEditorStyles() {
 
       .sn-screen {
         position: relative;
-        height: 480px;
+        height: 650px;
         overflow: hidden;
         background: #fff;
       }
@@ -215,6 +218,9 @@ export function SizeChartEditorStyles() {
         z-index: 3;
       }
 
+      /* =========================================================
+         5. Fake product page behind the popup
+         ========================================================= */
       .sn-mock {
         position: absolute;
         inset: 0;
@@ -240,20 +246,32 @@ export function SizeChartEditorStyles() {
         padding: 14px;
         background: rgba(28, 28, 26, 0.45);
       }
+      .sn-phone-screen .sn-overlay { padding-top: 40px; }
 
+      /* =========================================================
+         6. The popup card
+         ========================================================= */
       .sn-card {
         width: 100%;
         max-width: 520px;
         max-height: 100%;
-        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
         padding: 22px;
         border-radius: 16px;
         background: #fff;
         box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
         font-size: 14px;
       }
-      .sn-card-title { font-size: 20px; font-weight: 600; margin-bottom: 14px; }
+      .sn-card-title {
+        flex-shrink: 0;
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 14px;
+      }
       .sn-card-toolbar {
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -279,9 +297,52 @@ export function SizeChartEditorStyles() {
         transition: background 150ms ease, color 150ms ease;
       }
       .sn-pill button.is-active { background: #1c1c1a; color: #fff; }
-      .sn-card-scroll { overflow-x: auto; }
-      .sn-card-table { width: 100%; border-collapse: collapse; }
-      .sn-card-table th {
+
+      /* শুধু table এর অংশ scroll হয় */
+      .sn-card-body {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .sn-card-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        border-radius: 8px;
+        scrollbar-width: thin;
+        scrollbar-color: #d4d4d4 transparent;
+      }
+      .sn-card-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+      .sn-card-scroll::-webkit-scrollbar-track { background: transparent; }
+      .sn-card-scroll::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 999px; }
+      .sn-card-scroll::-webkit-scrollbar-thumb:hover { background: #b5b5b5; }
+
+      /* নিচে আরো আছে এর ইঙ্গিত */
+      .sn-fade {
+        position: absolute;
+        left: 0;
+        right: 6px;
+        bottom: 0;
+        height: 40px;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
+        opacity: 0;
+        transition: opacity 200ms ease;
+      }
+      .sn-fade.is-visible { opacity: 1; }
+
+      /* Table: header আটকে থাকে */
+      .sn-card-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      .sn-card-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
         padding: 11px 12px;
         background: #1c1c1a;
         color: #fff;
@@ -298,20 +359,42 @@ export function SizeChartEditorStyles() {
         white-space: nowrap;
       }
       .sn-card-table tbody tr:nth-child(even) td { background: #f7f7f5; }
-      .sn-card-note { margin: 14px 0 0; font-size: 13px; color: #616161; }
+      .sn-card-table tbody tr:last-child td { border-bottom: none; }
 
+      /* Note সবসময় পুরো দেখা যায় */
+      .sn-card-note {
+        flex-shrink: 0;
+        margin: 14px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid #f1f1f1;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #616161;
+      }
 
+      /* অনেক size (৮+) হলে একটু ঘন */
+      .sn-card--dense .sn-card-table td { padding: 8px 12px; }
+      .sn-card--dense .sn-card-table thead th { padding: 9px 12px; }
+
+      /* Mobile: phone এর মাপে */
       .sn-card--mobile { padding: 16px; font-size: 13px; border-radius: 14px; }
-      .sn-card--mobile .sn-card-title { font-size: 17px; }
+      .sn-card--mobile .sn-card-title { font-size: 17px; margin-bottom: 10px; }
+      .sn-card--mobile .sn-card-toolbar { font-size: 12px; margin-bottom: 10px; }
       .sn-card--mobile .sn-card-table th,
       .sn-card--mobile .sn-card-table td { padding: 9px 8px; }
+      .sn-card--mobile.sn-card--dense .sn-card-table td { padding: 7px 8px; }
+      .sn-card--mobile .sn-card-note { font-size: 12px; }
 
+      /* =========================================================
+         7. Accessibility: কম animation চাইলে
+         ========================================================= */
       @media (prefers-reduced-motion: reduce) {
         .sn-table tbody tr,
         .sn-handle,
         .sn-pill button,
         .sn-device-toggle button,
-        .sn-col-remove { transition: none; }
+        .sn-col-remove,
+        .sn-fade { transition: none; }
         .sn-frame-desktop,
         .sn-frame-phone { animation: none; }
       }
